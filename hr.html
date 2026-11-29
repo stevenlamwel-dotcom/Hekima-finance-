@@ -365,6 +365,16 @@ addEventListener("beforeunload",show)})();</script>
       <h3>Payroll Inayohakikiwa</h3>
       <p style="font-size:12px;color:var(--sub);margin:-4px 0 12px;">CEO anaamua kiasi cha kila mfanyakazi. Wewe (HR) unahakiki na kupitisha, kisha BALANCE wanalipa.</p>
       <div class="card" style="margin-bottom:12px;"><h3>Mikopo ya wafanyakazi — ukaguzi wa HR</h3><div id="hrLoanList"><div class="empty">Inapakia...</div></div></div>
+      <div style="margin-bottom:10px;">
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn secondary" style="padding:8px 12px;" onclick="hpDay(-1)" aria-label="Siku iliyopita">‹</button>
+          <input type="date" id="hpDate" style="flex:1;min-width:0;" onchange="hpSetDate(this.value)">
+          <button class="btn secondary" style="padding:8px 12px;" onclick="hpDay(1)" aria-label="Siku ijayo">›</button>
+          <button class="btn secondary" style="padding:8px 12px;" onclick="hpGoToday()">Leo</button>
+        </div>
+        <div id="hpDateLabel" style="font-size:12px;color:var(--sub);margin:6px 2px 0;"></div>
+        <div id="hpOther" style="margin-top:6px;"></div>
+      </div>
       <div id="hpRuns"><div class="empty">Inapakia...</div></div>
     </div>
     <div class="card" id="hpDetailCard" style="display:none"><h3 id="hpDetailTitle"></h3><div id="hpDetail"></div><div class="msg" id="hpMsg"></div></div>
@@ -939,6 +949,13 @@ let HP_IS_HR=false, HP_RUNS=[];
 const hE = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hN = n => (Number(n)||0).toLocaleString('en-US');
 const HP_ST={kwa_hr:['Inasubiri uhakiki wako','#cc9c24'],inasubiri_ceo:['Umehakiki - inasubiri idhini ya CEO','var(--sub)'],imeidhinishwa:['Imeidhinishwa na CEO - inasubiri Balance','var(--sub)'],imekataliwa:['Imekataliwa na CEO','var(--red,#e2645a)'],imehakikiwa:['Umehakiki - inasubiri Balance','var(--sub)'],imelipwa:['Imelipwa ✓','#008454'],rasimu:['Rasimu ya CEO','#93a7ba']};
+let HP_ALL=[], HP_DATE='';
+const hpTodayStr=()=>new Date().toLocaleDateString('sv-SE');
+const hpIsDay=p=>/^\d{4}-\d{2}-\d{2}$/.test(String(p));
+function hpGoToday(){ HP_DATE=hpTodayStr(); hpRender(); }
+function hpDay(n){ const d=new Date((HP_DATE||hpTodayStr())+'T00:00:00'); d.setDate(d.getDate()+n); HP_DATE=d.toLocaleDateString('sv-SE'); hpRender(); }
+function hpSetDate(v){ if(v){ HP_DATE=v; hpRender(); } }
+function hpDateName(ds){ try{ return new Date(ds+'T00:00:00').toLocaleDateString('sw-TZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(e){ return ds; } }
 async function hpLoad(){
   hrLoanLoad();
   const box=document.getElementById('hpRuns');
@@ -952,14 +969,42 @@ async function hpLoad(){
       : '<div class="empty">Imeshindwa kupakia payroll: '+hE(m)+'</div>';
     return;
   }
-  HP_RUNS=(data||[]).filter(r=>r.status!=='rasimu');
-  box.innerHTML = HP_RUNS.length ? HP_RUNS.map(r=>{
+  HP_ALL=(data||[]).filter(r=>r.status!=='rasimu');
+  if(!HP_DATE) HP_DATE=hpTodayStr();
+  hpRender();
+}
+/* Inaonyesha payroll za tarehe iliyochaguliwa tu. Za mwezi mzima (YYYY-MM) zinaonekana siku yoyote ndani ya mwezi huo. */
+function hpRender(){
+  const box=document.getElementById('hpRuns'); if(!box) return;
+  const day=HP_DATE||hpTodayStr(), di=document.getElementById('hpDate'); if(di) di.value=day;
+  HP_RUNS=xSortRuns(HP_ALL.filter(r=> hpIsDay(r.period) ? r.period===day : String(r.period)===day.slice(0,7)));
+  const lbl=document.getElementById('hpDateLabel');
+  if(lbl) lbl.textContent=hpDateName(day)+(day===hpTodayStr()?' · Leo':'');
+  // zinazosubiri uhakiki kwenye tarehe nyingine (chagua kuziona)
+  const oth={}; HP_ALL.filter(r=>r.status==='kwa_hr' && hpIsDay(r.period) && r.period!==day).forEach(r=>{ oth[r.period]=(oth[r.period]||0)+1; });
+  const od=Object.keys(oth).sort(), ob=document.getElementById('hpOther');
+  if(ob) ob.innerHTML = od.length ? '<div style="font-size:12px;color:var(--sub);">Zinasubiri uhakiki tarehe nyingine:</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">'+od.slice(0,10).map(d=>`<button class="btn secondary" style="padding:4px 10px;font-size:12px;" onclick="hpSetDate('${d}')">${hE(d.slice(8)+'/'+d.slice(5,7))} (${oth[d]})</button>`).join('')+(od.length>10?'<span style="font-size:12px;color:var(--sub);align-self:center;">+'+(od.length-10)+'</span>':'')+'</div>' : '';
+  const nHr=HP_RUNS.filter(r=>r.status==='kwa_hr').length;
+  const bar=(HP_IS_HR && nHr)?`<div style="background:var(--panel2);border-radius:10px;padding:10px;margin-bottom:8px;font-size:12.5px;">Zinasubiri uhakiki wako (tarehe hii): <b>${nHr}</b> <button class="btn" style="padding:5px 10px;font-size:12px;margin-left:6px;" onclick="hpApproveAll()">Pitisha zote</button></div>`:'';
+  box.innerHTML = bar + (HP_RUNS.length ? HP_RUNS.map(r=>{
     const st=HP_ST[r.status]||[r.status,'#93a7ba'];
     return `<div style="border-top:1px solid var(--border);padding:10px 0;">
-      <div style="display:flex;justify-content:space-between;"><b>${hE(r.period)}</b><span style="font-size:11px;font-weight:700;color:${st[1]};">${st[0]}</span></div>
+      <div style="display:flex;justify-content:space-between;"><b>${hE(r.period)}${hpIsDay(r.period)?'':' <span style="font-weight:400;font-size:11.5px;color:var(--sub);">(mwezi mzima)</span>'}</b><span style="font-size:11px;font-weight:700;color:${st[1]};">${st[0]}</span></div>
       <div style="font-size:12px;color:var(--sub);margin:4px 0 6px;">Wafanyakazi ${r.employees} · Mshahara ${hN(r.total_gross)} · Makato ${hN(r.total_deductions)} · Jumla ya kulipa ${hN(r.total_net)}</div>
       <button class="btn" style="padding:6px 14px;font-size:12px;" onclick="hpOpen('${r.id}')">${r.status==='kwa_hr'&&HP_IS_HR?'Hakiki':'Fungua'}</button></div>`;
-  }).join('') : '<div class="empty">Hakuna payroll iliyotumwa kwa HR bado. CEO akiituma itaonekana hapa.</div>';
+  }).join('') : '<div class="empty">Hakuna payroll ya tarehe hii. Chagua tarehe nyingine juu.</div>');
+}
+function xSortRuns(a){ const paid=r=>r.status==='imelipwa'; return (a||[]).slice().sort((x,y)=>{ if(paid(x)!==paid(y)) return paid(x)?1:-1; return paid(x) ? String(y.period).localeCompare(String(x.period)) : String(x.period).localeCompare(String(y.period)); }); }
+async function hpApproveAll(){
+  const list=HP_RUNS.filter(r=>r.status==='kwa_hr');
+  if(!list.length) return;
+  const tot=list.reduce((s,r)=>s+Number(r.total_net||0),0), emp=list.reduce((s,r)=>s+Number(r.employees||0),0);
+  if(!confirm('Kupitisha payroll '+list.length+' za '+hpDateName(HP_DATE||hpTodayStr())+' (wafanyakazi '+emp+', jumla '+hN(tot)+')? Hakikisha umezikagua. Zitaenda kwa idhini ya CEO.')) return;
+  let ok=0; const errs=[];
+  for(const r of list){ const x=await sb.rpc('payroll_hr_decide',{ p_run_id:r.id, p_approve:true, p_note:null }); if(x.error) errs.push(r.period+': '+x.error.message); else ok++; }
+  const msg=document.getElementById('hpMsg');
+  if(msg){ msg.className='msg'+(errs.length?' err':' ok'); msg.textContent='Zimepitishwa: '+ok+(errs.length?' · zimeshindwa: '+errs.slice(0,3).join('; '):' ✓'); }
+  hpLoad();
 }
 async function hpOpen(runId){
   const run=HP_RUNS.find(r=>r.id===runId)||{};

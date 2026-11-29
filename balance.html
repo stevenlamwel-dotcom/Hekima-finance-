@@ -401,15 +401,22 @@ async function loadPayPending(){
   const box=$('payList');
   const r=await sb.rpc('payroll_list_runs');
   if(r.error){ box.innerHTML='<div class="empty">Sehemu hii bado haijawekwa kwenye database.</div>'; return; }
-  const rows=(r.data||[]).filter(x=>x.status==='imeidhinishwa'||x.status==='imehakikiwa');
-  box.innerHTML = rows.length ? rows.map(x=>`<div style="border-top:1px solid var(--border);padding:10px 0;">
-      <div class="row"><span class="l"><b>Payroll ${esc(x.period)}</b> · wafanyakazi ${x.employees}</span><span class="v">${fmt(x.total_net)}</span></div>
+  const today=new Date().toLocaleDateString('sv-SE'), isDay=p=>/^\d{4}-\d{2}-\d{2}$/.test(String(p));
+  const rows=(r.data||[]).filter(x=>x.status==='imeidhinishwa'||x.status==='imehakikiwa').sort((a,b)=>String(a.period).localeCompare(String(b.period)));
+  const todayRows=rows.filter(x=>x.period===today), tNet=todayRows.reduce((s,x)=>s+Number(x.total_net||0),0);
+  const head=rows.some(x=>isDay(x.period)) ? `<div style="background:rgba(0,0,0,.06);border-radius:10px;padding:10px;margin-bottom:8px;"><div class="row"><span class="l"><b>Leo (${esc(today)})</b></span><span class="v">${todayRows.length?fmt(tNet):'—'}</span></div><div style="font-size:11.5px;opacity:.75;margin-top:2px;">${todayRows.length?'Payroll '+todayRows.length+' ya leo inasubiri malipo.':'Hakuna payroll ya leo inayosubiri.'}</div></div>` : '';
+  box.innerHTML = head + (rows.length ? rows.map(x=>{
+    const day=isDay(x.period), isToday=x.period===today, future=day && String(x.period)>today, late=day && String(x.period)<today;
+    const tag=!day?'':(isToday?'<span style="font-size:10.5px;font-weight:800;background:#16a34a;color:#fff;border-radius:6px;padding:2px 7px;margin-left:6px;">LEO</span>':(future?'<span style="font-size:10.5px;font-weight:700;opacity:.7;margin-left:6px;">siku ijayo</span>':'<span style="font-size:10.5px;font-weight:700;color:#d97706;margin-left:6px;">imechelewa</span>'));
+    return `<div style="border-top:1px solid var(--border);padding:10px 0;${future?'opacity:.78;':''}">
+      <div class="row"><span class="l"><b>Payroll ${esc(x.period)}</b>${tag} · wafanyakazi ${x.employees}</span><span class="v" style="white-space:nowrap;flex:none;margin-left:8px;">${fmt(x.total_net)}</span></div>
       <div style="font-size:11.5px;opacity:.75;margin:2px 0 8px;">Mshahara ${fmt(x.total_gross)} - makato ya madeni ${fmt(x.total_deductions)}</div>
-      <button class="btn wide" onclick="payRun('${x.id}','${esc(x.period)}',${Number(x.total_net)})">Lipa mishahara</button></div>`).join('')
-    : '<div class="empty">Hakuna payroll inayosubiri malipo.</div>';
+      <button class="btn wide${future?' secondary':''}" onclick="payRun('${x.id}','${esc(x.period)}',${Number(x.total_net)})">${future?'Lipa mapema':'Lipa mishahara'}</button></div>`; }).join('')
+    : '<div class="empty">Hakuna payroll inayosubiri malipo.</div>');
 }
 async function payRun(id, period, net){
-  if(!confirm(`Kulipa mishahara ya ${period}? Jumla ${fmt(net)} itatolewa kwenye pesa ya ofisini.`)) return;
+  const today=new Date().toLocaleDateString('sv-SE'), future=/^\d{4}-\d{2}-\d{2}$/.test(String(period)) && String(period)>today;
+  if(!confirm((future?`Onyo: payroll hii ni ya tarehe ${period}, bado haijafika.\n\n`:'')+`Kulipa mishahara ya ${period}? Jumla ${fmt(net)} itatolewa kwenye pesa ya ofisini.`)) return;
   const r=await sb.rpc('payroll_pay',{p_run_id:id});
   if(r.error){ ocMsg('msg-pay','Imeshindwa: '+r.error.message,false); return; }
   ocMsg('msg-pay','Mishahara ya '+period+' imelipwa ✓',true); loadPayPending(); loadOffice();

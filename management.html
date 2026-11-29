@@ -902,8 +902,10 @@ async function mpLoadRuns(){
   const box=document.getElementById('mpRuns');
   const { data, error } = await sb.rpc('payroll_list_runs');
   if(error){ box.innerHTML='<div class="empty">Sehemu hii bado haijawekwa kwenye database (SQL ya Sehemu 2 haijaendeshwa).</div>'; return; }
-  MP_RUNS=data||[];
-  box.innerHTML = MP_RUNS.length ? MP_RUNS.map(r=>{
+  MP_RUNS=xSortRuns(data||[]);
+  const nCeo=MP_RUNS.filter(r=>r.status==='inasubiri_ceo').length, nDraft=MP_RUNS.filter(r=>r.status==='rasimu').length;
+  const bar=(nCeo||nDraft)?`<div style="background:var(--panel2);border-radius:10px;padding:10px;margin-bottom:8px;font-size:12.5px;">${nDraft?`<div style="margin-bottom:${nCeo?'8':'0'}px;">Rasimu: <b>${nDraft}</b> <button class="btn secondary" style="padding:5px 10px;font-size:12px;margin-left:6px;" onclick="mpBulkSubmit()">Tuma zote kwa HR</button></div>`:''}${nCeo?`<div>Zinasubiri idhini yako: <b>${nCeo}</b> <button class="btn" style="padding:5px 10px;font-size:12px;margin-left:6px;" onclick="mpBulkApprove()">Idhinisha zote</button></div>`:''}</div>`:'';
+  box.innerHTML = bar + (MP_RUNS.length ? MP_RUNS.map(r=>{
     const st=MP_ST[r.status]||[r.status,'var(--sub)'];
     return `<div style="border-top:1px solid var(--border);padding:10px 0;">
       <div style="display:flex;justify-content:space-between;"><b>${mE(r.period)}</b><span style="font-size:11px;font-weight:700;color:${st[1]};">${st[0]}</span></div>
@@ -913,7 +915,27 @@ async function mpLoadRuns(){
       <div style="display:flex;gap:8px;"><button class="btn secondary" style="padding:6px 12px;font-size:12px;" onclick="mpOpen('${r.id}')">Fungua</button>
       ${r.status!=='imelipwa'?`<button class="btn secondary" style="padding:6px 12px;font-size:12px;color:var(--text);border-color:var(--red);" onclick="mpDelete('${r.id}','${mE(r.period)}')">Futa</button>`:''}</div>
     </div>`;
-  }).join('') : '<div class="empty">Hakuna payroll bado.</div>';
+  }).join('') : '<div class="empty">Hakuna payroll bado.</div>');
+}
+function xSortRuns(a){ const paid=r=>r.status==='imelipwa'; return (a||[]).slice().sort((x,y)=>{ if(paid(x)!==paid(y)) return paid(x)?1:-1; return paid(x) ? String(y.period).localeCompare(String(x.period)) : String(x.period).localeCompare(String(y.period)); }); }
+async function mpBulkSubmit(){
+  const list=(MP_RUNS||[]).filter(r=>r.status==='rasimu');
+  if(!list.length) return;
+  if(!confirm('Kutuma payroll '+list.length+' (rasimu) kwa HR? Huwezi kuzibadilisha baada ya kutuma.')) return;
+  let ok=0; const errs=[];
+  for(const r of list){ const x=await sb.rpc('payroll_submit',{ p_run_id:r.id }); if(x.error) errs.push(r.period+': '+x.error.message); else ok++; }
+  if(errs.length) alert('Zimetumwa: '+ok+'\nZimeshindwa: '+errs.slice(0,3).join('\n'));
+  await mpLoadRuns();
+}
+async function mpBulkApprove(){
+  const list=(MP_RUNS||[]).filter(r=>r.status==='inasubiri_ceo');
+  if(!list.length) return;
+  const tot=list.reduce((s,r)=>s+Number(r.total_net||0),0);
+  if(!confirm('Kuidhinisha payroll '+list.length+' zenye jumla ya '+mN(tot)+' TZS? Balance wataweza kuzilipa (kila moja kwa tarehe yake).')) return;
+  let ok=0; const errs=[];
+  for(const r of list){ const x=await sb.rpc('payroll_ceo_decide',{ p_run_id:r.id, p_approve:true, p_note:null }); if(x.error) errs.push(r.period+': '+x.error.message); else ok++; }
+  if(errs.length) alert('Zimeidhinishwa: '+ok+'\nZimeshindwa: '+errs.slice(0,3).join('\n'));
+  await mpLoadRuns();
 }
 /* ---- Takwimu za mwezi na ratiba ya malipo ya kila siku ---- */
 const MP_DAYS_SW=['Jpl','Jtt','Jnn','Jtn','Alh','Ijm','Jms'], MP_MON_SW=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ago','Sep','Okt','Nov','Des'];
