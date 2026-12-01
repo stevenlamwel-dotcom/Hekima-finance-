@@ -68,7 +68,7 @@
   }
 
   /* Supervisor wa zone: aliyewekwa kwa mkono kwa (TAWI|ZONE) */
-  function supFor(branch, zone, meta){ return (meta.supervisors||{})[String(branch).toUpperCase()+'|'+String(zone).toUpperCase()] || ''; }
+  function supFor(branch, zone, meta){ var m=meta.supervisors||{}, b=String(branch).toUpperCase(); return m[b+'|'+String(zone).toUpperCase()] || m[b+'|*'] || ''; }
 
   function loadScript(src){
     return new Promise(function(res,rej){
