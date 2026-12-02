@@ -8,7 +8,7 @@
  *  - Maombi yote ya Supabase (login, database, rpc, storage) HAYAGUSWI: hayahifadhiwi kwenye cache kamwe.
  *  - Update inafuta cache za zamani za ganda la app tu; haigusi localStorage, settings, session wala database.
  */
-const VERSION = '2026-12-02.1';
+const VERSION = '2026-12-02.2';
 const CACHE = 'hf-shell-' + VERSION;
 
 const SHELL = [
