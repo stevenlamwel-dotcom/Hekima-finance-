@@ -161,7 +161,7 @@
     document.addEventListener('submit', function (e) {
       if (isOffline()) { e.preventDefault(); e.stopImmediatePropagation(); toast(T('Hakuna internet. Huwezi kutuma wala kuhifadhi sasa.', 'No internet. You can\u2019t submit or save right now.')); }
     }, true);
-    if (IS_HOME) { snapshotWatch(); installUi(); }
+    if (IS_HOME) { snapshotWatch(); installUi(); exitGuard(); }
     else installMenuOnly();
   });
   window.addEventListener('offline', function () { render(false); });
@@ -201,6 +201,36 @@
       if (s.c) { var cash = $('homeCash'); if (cash) cash.style.display = 'block'; set('homeCashVal', s.c); }
       render(false); return true;
     } catch (e) { return false; }
+  }
+
+
+  /* ---------- Toka kwa Back mara mbili (kwenye Home, app iliyosakinishwa tu) ----------
+   * Back ya kwanza kwenye Home inaonyesha ujumbe; Back ya pili ndani ya sekunde chache inatoka kwenye app.
+   * Haibadilishi navigation ya ndani: skrini za mtoto na kurasa nyingine zinarudi Home kama kawaida. */
+  function exitGuard() {
+    if (!IS_HOME || !isStandalone()) return;
+    var armed = false, timer = null;
+    function atHome() {
+      var st = history.state || {}, b = document.body;
+      return !st.hkExit && !st.child && (!st.screen || st.screen === 'home') &&
+             (!b || !b.getAttribute('data-screen') || b.getAttribute('data-screen') === 'home');
+    }
+    function sentinel() { try { history.pushState({ screen: 'home', hkExit: 1 }, ''); } catch (e) {} }
+    function disarm(push) { armed = false; clearTimeout(timer); if (push && atHome()) sentinel(); }
+    var s0 = history.state || {};
+    if (!s0.hkExit && !s0.child && (!s0.screen || s0.screen === 'home')) sentinel();
+    window.addEventListener('popstate', function (e) {
+      var st = e.state || {};
+      if (st.hkExit || st.child || (st.screen && st.screen !== 'home')) return;   /* sentinel au skrini ya mtoto */
+      var b = document.body;
+      if (b && b.getAttribute('data-screen') && b.getAttribute('data-screen') !== 'home') return;
+      if (armed) return;                                                          /* Back ya pili: mfumo wa simu unatoka */
+      armed = true;
+      toast(T('Bonyeza Back tena ili kutoka', 'Press Back again to exit'));
+      timer = setTimeout(function () { disarm(true); }, 2200);
+    });
+    /* Mtumiaji akigusa skrini baada ya ujumbe, rudisha ulinzi ili asitoke bila kukusudia */
+    ['pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { if (armed) disarm(true); }, true); });
   }
 
   /* ---------- Install ---------- */
