@@ -206,31 +206,36 @@
 
   /* ---------- Toka kwa Back mara mbili (kwenye Home, app iliyosakinishwa tu) ----------
    * Back ya kwanza kwenye Home inaonyesha ujumbe; Back ya pili ndani ya sekunde chache inatoka kwenye app.
+   * Muhimu: Chrome ya Android inaruka (inapuuza) ingizo la historia lililoongezwa bila mtumiaji kugusa skrini.
+   * Kwa hiyo ingizo la ulinzi linawekwa baada ya mguso wa kwanza, si wakati ukurasa unapofunguka.
    * Haibadilishi navigation ya ndani: skrini za mtoto na kurasa nyingine zinarudi Home kama kawaida. */
   function exitGuard() {
     if (!IS_HOME || !isStandalone()) return;
     var armed = false, timer = null;
-    function atHome() {
+    var s0 = history.state || {};
+    var placed = !!s0.hkExit;
+    function homeState() {
       var st = history.state || {}, b = document.body;
       return !st.hkExit && !st.child && (!st.screen || st.screen === 'home') &&
              (!b || !b.getAttribute('data-screen') || b.getAttribute('data-screen') === 'home');
     }
     function sentinel() { try { history.pushState({ screen: 'home', hkExit: 1 }, ''); } catch (e) {} }
-    function disarm(push) { armed = false; clearTimeout(timer); if (push && atHome()) sentinel(); }
-    var s0 = history.state || {};
-    if (!s0.hkExit && !s0.child && (!s0.screen || s0.screen === 'home')) sentinel();
+    function disarm(push) { armed = false; clearTimeout(timer); if (push && homeState()) sentinel(); }
+    function onGesture() {
+      if (armed) { disarm(true); return; }
+      if (!placed && homeState()) { placed = true; sentinel(); }
+    }
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) { window.addEventListener(ev, onGesture, true); });
     window.addEventListener('popstate', function (e) {
       var st = e.state || {};
-      if (st.hkExit || st.child || (st.screen && st.screen !== 'home')) return;   /* sentinel au skrini ya mtoto */
+      if (st.hkExit || st.child || (st.screen && st.screen !== 'home')) return;   /* ingizo la ulinzi au skrini ya mtoto */
       var b = document.body;
       if (b && b.getAttribute('data-screen') && b.getAttribute('data-screen') !== 'home') return;
-      if (armed) return;                                                          /* Back ya pili: mfumo wa simu unatoka */
+      if (armed) return;                                                          /* Back ya pili: simu inatoka kwenye app */
       armed = true;
       toast(T('Bonyeza Back tena ili kutoka', 'Press Back again to exit'));
       timer = setTimeout(function () { disarm(true); }, 2200);
     });
-    /* Mtumiaji akigusa skrini baada ya ujumbe, rudisha ulinzi ili asitoke bila kukusudia */
-    ['pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { if (armed) disarm(true); }, true); });
   }
 
   /* ---------- Install ---------- */
