@@ -252,7 +252,8 @@
   }
   function dismissed() { try { var t = +localStorage.getItem(DISMISS) || 0; return t && Date.now() - t < 7 * 864e5; } catch (e) { return false; } }
 
-  function installNow() {
+  var APK = 'hekima-finance.apk', apkOk = null;
+  function installFallback() {
     if (deferred) {
       deferred.prompt();
       deferred.userChoice.then(function () { deferred = null; refreshInstall(); }, function () {});
@@ -260,15 +261,32 @@
     }
     openSheet();
   }
-  function openSheet() {
+  function installNow() {
+    var e = env();
+    if (!(e.android && !e.inapp && origFetch)) { installFallback(); return; }
+    if (apkOk === false) { installFallback(); return; }
+    origFetch(APK, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      apkOk = !!(r && r.ok);
+      if (!apkOk) { installFallback(); return; }
+      var a = document.createElement('a'); a.href = APK; a.download = 'HEKIMA-FINANCE.apk';
+      document.body.appendChild(a); a.click(); a.remove();
+      openSheet([
+        T('Subiri upakuaji uishe, kisha fungua faili \u201CHEKIMA-FINANCE.apk\u201D kutoka kwenye taarifa (notification) au kwenye Files \u2192 Downloads', 'Wait for the download to finish, then open \u201CHEKIMA-FINANCE.apk\u201D from the notification or Files \u2192 Downloads'),
+        T('Ukiulizwa, ruhusu \u201CInstall unknown apps\u201D kwa Chrome (Settings zinafunguka zenyewe)', 'If asked, allow \u201CInstall unknown apps\u201D for Chrome (Settings opens by itself)'),
+        T('Bonyeza Install, kisha Open', 'Tap Install, then Open')
+      ], T('App inapakuliwa', 'Downloading the app'));
+    }, function () { apkOk = false; installFallback(); });
+  }
+  function openSheet(custom, title) {
     var e = env(), sh = $('hkSheet');
     if (!sh) { sh = document.createElement('div'); sh.id = 'hkSheet'; document.body.appendChild(sh); sh.addEventListener('click', function (ev) { if (ev.target === sh) sh.style.display = 'none'; }); }
     var steps;
-    if (e.inapp) steps = [T('Fungua menyu ya kivinjari hiki (\u22EE au \u2026)', 'Open this browser\u2019s menu (\u22EE or \u2026)'), T('Chagua \u201COpen in browser\u201D (Chrome au Safari)', 'Choose \u201COpen in browser\u201D (Chrome or Safari)'), T('Kisha rudi hapa na ubonyeze \u201CSakinisha App\u201D', 'Then come back here and tap \u201CInstall App\u201D')];
+    if (custom) steps = custom;
+    else if (e.inapp) steps = [T('Fungua menyu ya kivinjari hiki (\u22EE au \u2026)', 'Open this browser\u2019s menu (\u22EE or \u2026)'), T('Chagua \u201COpen in browser\u201D (Chrome au Safari)', 'Choose \u201COpen in browser\u201D (Chrome or Safari)'), T('Kisha rudi hapa na ubonyeze \u201CSakinisha App\u201D', 'Then come back here and tap \u201CInstall App\u201D')];
     else if (e.ios) steps = [T('Bonyeza kitufe cha Share (mraba wenye mshale wa juu) chini ya kivinjari', 'Tap the Share button (square with an up arrow) in the browser'), T('Tafuta na uchague \u201CAdd to Home Screen\u201D', 'Scroll and choose \u201CAdd to Home Screen\u201D'), T('Bonyeza \u201CAdd\u201D. HEKIMA FINANCE itaonekana kwenye Home Screen', 'Tap \u201CAdd\u201D. HEKIMA FINANCE will appear on your Home Screen')];
     else if (e.android) steps = [T('Bonyeza menyu ya kivinjari (\u22EE juu kulia)', 'Tap the browser menu (\u22EE top right)'), T('Chagua \u201CInstall app\u201D au \u201CAdd to Home screen\u201D', 'Choose \u201CInstall app\u201D or \u201CAdd to Home screen\u201D'), T('Thibitisha. App itaonekana kwenye Home Screen', 'Confirm. The app will appear on your Home Screen')];
     else steps = [T('Tafuta ikoni ya Install upande wa kulia wa address bar (Chrome/Edge)', 'Look for the Install icon at the right of the address bar (Chrome/Edge)'), T('Au fungua menyu ya kivinjari \u2192 \u201CInstall HEKIMA FINANCE\u201D', 'Or open the browser menu \u2192 \u201CInstall HEKIMA FINANCE\u201D')];
-    sh.innerHTML = '<div class="c" role="dialog" aria-modal="true"><h3>' + T('Sakinisha HEKIMA FINANCE', 'Install HEKIMA FINANCE') + '</h3><ol>' +
+    sh.innerHTML = '<div class="c" role="dialog" aria-modal="true"><h3>' + (title || T('Sakinisha HEKIMA FINANCE', 'Install HEKIMA FINANCE')) + '</h3><ol>' +
       steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol><button class="hkbtn p" type="button" id="hkSheetOk" style="width:100%">' + T('Sawa', 'OK') + '</button></div>';
     sh.style.display = 'flex';
     $('hkSheetOk').onclick = function () { sh.style.display = 'none'; };
@@ -281,7 +299,7 @@
       if (isStandalone()) { if (b) b.remove(); continue; }
       if (b) continue;
       b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-hk-install', '1');
-      b.textContent = '\uD83D\uDCF2 ' + T('Pakua / Sakinisha App', 'Download / Install App');
+      b.textContent = '\uD83D\uDCE5 ' + T('Download App', 'Download App');
       b.onclick = function () { try { this.parentNode.classList.remove('show'); } catch (e) {} installNow(); };
       var first = m.querySelector('button'); if (first) m.insertBefore(b, first); else m.appendChild(b);
     }
@@ -298,8 +316,8 @@
     if (host && host.parentNode && !$('hkIns')) {
       var c = document.createElement('div'); c.id = 'hkIns';
       c.innerHTML = '<button class="x" type="button" aria-label="' + T('Funga', 'Close') + '">\u00D7</button><b>' + T('Pakua HEKIMA FINANCE', 'Download HEKIMA FINANCE') + '</b>' +
-        '<div style="margin-bottom:10px">' + T('Isakinishe kwenye simu yako na uifungue kama app ya kawaida.', 'Install it on your phone and open it like a normal app.') + '</div>' +
-        '<button class="hkbtn p" type="button" id="hkInsGo">' + T('Sakinisha App', 'Install App') + '</button>';
+        '<div style="margin-bottom:10px">' + T('Pakua app kisha uisakinishe kwenye simu yako.', 'Download the app and install it on your phone.') + '</div>' +
+        '<button class="hkbtn p" type="button" id="hkInsGo">' + T('Download App', 'Download App') + '</button>';
       host.parentNode.insertBefore(c, host.nextSibling);
       c.querySelector('.x').onclick = function () { try { localStorage.setItem(DISMISS, String(Date.now())); } catch (e) {} c.style.display = 'none'; };
       $('hkInsGo').onclick = installNow;
@@ -309,7 +327,14 @@
 
   /* ---------- Update ---------- */
   var applying = false, reloaded = false;
+  var t0 = Date.now();
   function showUpdate(worker) {
+    if (!isStandalone()) {
+      /* Browser: hakuna kadi. Mtumiaji akirefresh tab, toleo jipya linaingia lenyewe (mara moja, ukurasa ukiwa umefunguka sasa hivi
+       * na hajaanza kuandika wala kugusa kitu, kwa hiyo hakuna kazi inayopotea). */
+      if (!lastTouch && Date.now() - t0 < 20000) { applying = true; try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { applying = false; } }
+      return;
+    }
     var u = $('hkUpd');
     if (!u) { u = document.createElement('div'); u.id = 'hkUpd'; u.setAttribute('role', 'alert'); document.body.appendChild(u); }
     u.innerHTML = '<b>' + T('Toleo jipya la HEKIMA FINANCE lipo', 'A new version of HEKIMA FINANCE is available') + '</b>' +
