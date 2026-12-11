@@ -366,6 +366,33 @@ let MIAMALA_CAPS = {};           // agent_code -> kiasi kilichoidhinishwa (Combi
 let MIAMALA_LINES = [];          // wateja waliopitishwa leo + hali (inasubiri / imeingizwa / imerudishwa)
 let CHENJI_LOG = [];             // chenji iliyorudishwa na Zone/CEO leo
 
+/* CEO: miamala yote (kuona tu, haiingii kwenye hesabu) */
+let CEO_SEQ=0;
+async function ceoMiamala(date){
+  const box=$('ceoMia'), seq=++CEO_SEQ; if(!box) return;
+  box.innerHTML=''; if(ROLE!=='super') return;
+  const codes=AGENTS.map(a=>a.code);
+  const next=new Date(Date.parse(date+'T00:00:00Z')+864e5).toISOString().slice(0,10);
+  const [q,l]=await Promise.all([
+    sb.rpc('list_miamala_lines',{p_date:date}),
+    sb.from('mikopo_loans').select('id,client_id,agent_code,mkopo').in('agent_code',codes).gte('d_kupewa',date+'T00:00:00+03:00').lt('d_kupewa',next+'T00:00:00+03:00')]);
+  if(seq!==CEO_SEQ) return;
+  if(q.error||l.error){ box.innerHTML='<div class="sec-desc bad">Miamala yote imeshindwa kupakia: '+esc((q.error||l.error).message)+'</div>'; return; }
+  const lines=(q.data||[]).filter(x=>codes.includes(x.agent_code));
+  const linked=new Set(lines.map(x=>x.loan_id).filter(Boolean));
+  const free=(l.data||[]).filter(x=>!linked.has(x.id));
+  const names={};
+  if(free.length){ const c=await sb.from('mikopo_clients').select('id,jina').in('id',free.map(x=>x.client_id)); (c.data||[]).forEach(x=>names[x.id]=x.jina); }
+  if(seq!==CEO_SEQ) return;
+  const label={imeingizwa:'Imeingizwa',imerudishwa:'Imerudishwa',tayari:'Imeidhinishwa, haijaingizwa',inasubiri:'Haijaidhinishwa',imekataliwa:'Imekataliwa'};
+  const row=(name,amt,tag)=>`<div class="sec-desc" style="margin:0 0 3px;">${esc(name||'—')} — <b>${fmt(Number(amt)||0)}</b> · ${tag}</div>`;
+  box.innerHTML='<div class="sub-h">Miamala yote (CEO · kuona tu)</div>'+AGENTS.map(a=>{
+    const rows=lines.filter(x=>x.agent_code===a.code).map(x=>row(x.client_name,x.amount,label[x.state]||esc(x.state)))
+      .concat(free.filter(x=>x.agent_code===a.code).map(x=>row(names[x.client_id],x.mkopo,'<b class="bad">Bila ombi</b>')));
+    return `<div style="margin-bottom:8px;"><b>${esc(a.name)}</b>${rows.join('')||'<div class="sec-desc">Hakuna muamala.</div>'}</div>`;
+  }).join('');
+}
+
 function collapseMiamala(){
   AGENTS.forEach(a=>{
     const cap=$('cap-'+a.code); if(!cap) return;
@@ -545,7 +572,8 @@ function renderSections(){
 
   H.push(sec('miamala','4 · MIAMALA',
     `<p class="sec-desc">Hela inayotoka ofisini kwenda kwa wateja (mikopo mipya) — inapunguza Combine. Gusa jina la wakala kujaza noti.</p>
-     ${agentBlocks('miamala')}
+     <div id="ceoMia"></div>
+    ${agentBlocks('miamala')}
      <div class="sub-h">Jumla ya kila noti</div>
      ${outGrid('y')}
      ${totalLine('JUMLA MIAMALA','t-y')}`));
@@ -827,6 +855,7 @@ async function loadDay(){
   CHENJI_LOG = clR.error ? [] : (clR.data||[]);
   renderMiamalaCaps(); collapseMiamala();
   HANDOVER = hR.error ? [] : (hR.data||[]); renderHandover();
+  ceoMiamala(date);
   const p=(pR.data||[])[0];
   if(p) PREV={counts:rowToCounts(p),source:'prev',date:p.work_date};
   else PREV={counts:START,source:START_META.exists?'start':'none',date:null};

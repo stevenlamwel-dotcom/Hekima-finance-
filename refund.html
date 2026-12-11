@@ -848,8 +848,11 @@ async function submitDwo(){
 const RF_DEN=[10000,5000,2000,1000,500,200,100,50];
 function rfTodayISO(){ return new Date().toISOString().slice(0,10); }
 async function rfSubLoad(){
-  if(!ME || !ME.agent_code) return;
+  if(!ME) return;
+  if(RF_CEO===null){ const r=await sb.rpc('combine_my_role'); RF_CEO = r.data==='super' ? {agent:ME.agent_code||'', date:rfDar(), agents:null} : false; }
+  if(!RF_CEO && !ME.agent_code) return;
   const box=document.getElementById('rfSubBox'); box.style.display='block';
+  if(RF_CEO) return rfCeoLoad(box);
   const { data, error } = await sb.rpc('refund_mine', { p_date: rfTodayISO() });
   if(error){ box.innerHTML='<div style="font-size:12px;color:#e2645a;">'+error.message+'</div>'; return; }
   const m = data || {}; const st = m.status || 'bado'; const locked = st === 'imethibitishwa';
@@ -867,17 +870,46 @@ function rfTotal(){
   let t=0; RF_DEN.forEach(d=>{ const v=parseInt((document.getElementById('rfn-'+d)||{}).value,10)||0; t+=d*v; });
   const el=document.getElementById('rfTot'); if(el) el.textContent=t.toLocaleString('en-US');
 }
+let RF_CEO=null, RF_SEQ=0;
+function rfDar(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Dar_es_Salaam'}); }
+function rfEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'); }
+async function rfCeoLoad(box){
+  const seq=++RF_SEQ, C=RF_CEO;
+  if(!C.agents){ const a=await sb.from('mikopo_agents').select('code,name').order('name'); if(a.error){ box.textContent=a.error.message; return; } C.agents=a.data||[]; }
+  const head=`<div style="font-weight:700;margin-bottom:6px;">CEO: Kabidhi kwa Combine kwa niaba ya wakala</div>
+   <select onchange="RF_CEO.agent=this.value;rfSubLoad()" style="width:100%;padding:8px;margin-bottom:6px;"><option value="">— Chagua wakala —</option>${C.agents.map(a=>`<option value="${rfEsc(a.code)}" ${a.code===C.agent?'selected':''}>${rfEsc(a.name)}</option>`).join('')}</select>
+   <input type="date" value="${C.date}" max="${rfDar()}" onchange="RF_CEO.date=this.value||rfDar();rfSubLoad()" style="width:100%;padding:8px;margin-bottom:8px;">`;
+  box.innerHTML=head;
+  if(!C.agent) return;
+  const [e,h]=await Promise.all([
+    sb.from('combine_agent_entries').select('*').eq('work_date',C.date).eq('section','mawakala').eq('agent_code',C.agent).maybeSingle(),
+    sb.rpc('combine_handover_list',{p_date:C.date})]);
+  if(seq!==RF_SEQ) return;
+  if(e.error||h.error){ box.innerHTML=head+rfEsc((e.error||h.error).message); return; }
+  const x=e.data||{}, H=(h.data||[]).find(z=>z.agent_code===C.agent)||{};
+  const ok=s=>!!H[s] && H[s].status==='imethibitishwa';
+  const st=s=>H[s]?H[s].status:'haijawasilishwa';
+  const inp=(id,label,val,off)=>`<div><div class="lbl">${label}</div><input type="number" min="0" inputmode="numeric" id="${id}" value="${val||''}" ${off?'disabled':''} oninput="rfTotal()"></div>`;
+  box.innerHTML=head+`<div style="font-size:12px;margin-bottom:8px;">Marejesho: ${st('marejesho')} · Ada: ${st('ada')} · Chenji: ${st('chenji')}</div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${RF_DEN.map(d=>inp('rfn-'+d,d.toLocaleString('en-US'),x['d'+d],ok('marejesho'))).join('')}</div>
+   <div style="display:flex;justify-content:space-between;margin-top:10px;"><span>Jumla ya noti</span><b id="rfTot">0</b></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">${inp('rfAda','Ada (TZS)',x.ada,ok('ada'))}${inp('rfChenji','Chenji (TZS)',x.chenji,ok('chenji'))}</div>
+   <button class="btn-sub" id="rfBtn" onclick="rfSubmit()">Wasilisha kwa Combine</button><div id="rfMsg" style="font-size:12px;margin-top:6px;"></div>`;
+  rfTotal();
+}
 async function rfSubmit(){
   const counts={}; RF_DEN.forEach(d=>{ const v=parseInt(document.getElementById('rfn-'+d).value,10)||0; if(v>0) counts[d]=v; });
   const msg=document.getElementById('rfMsg');
-  if(!Object.keys(counts).length){ msg.style.color='#e2645a'; msg.textContent='Andika noti angalau moja.'; return; }
+  const agent = RF_CEO ? RF_CEO.agent : ME.agent_code, date = RF_CEO ? RF_CEO.date : rfTodayISO();
+  if(!Object.keys(counts).length && !(RF_CEO && document.getElementById('rfn-10000').disabled)){ msg.style.color='#e2645a'; msg.textContent='Andika noti angalau moja.'; return; }
   const btn=document.getElementById('rfBtn'); btn.disabled=true;
   const adaV=parseFloat((document.getElementById('rfAda')||{}).value)||0;
   const chenjiV=parseFloat((document.getElementById('rfChenji')||{}).value)||0;
-  const { data, error } = await sb.rpc('refund_submit', { p_agent: ME.agent_code, p_date: rfTodayISO(), p_counts: counts, p_ada: adaV, p_chenji: chenjiV });
+  if(RF_CEO && !confirm('Unawasilisha kwa niaba ya '+agent+', tarehe '+date+'. Endelea?')){ btn.disabled=false; return; }
+  const { data, error } = await sb.rpc('refund_submit', { p_agent: agent, p_date: date, p_counts: counts, p_ada: adaV, p_chenji: chenjiV });
   btn.disabled=false;
   if(error){ msg.style.color='#e2645a'; msg.textContent='Imeshindwa: '+error.message; return; }
-  msg.style.color='#008454'; msg.textContent='Imewasilishwa ✓'; rfSubLoad();
+  msg.style.color='#008454'; msg.textContent='Imewasilishwa ✓'; await rfSubLoad();
 }
 setTimeout(()=>{ try{ rfSubLoad(); }catch(e){} }, 1200);
 
