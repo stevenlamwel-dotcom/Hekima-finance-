@@ -385,11 +385,12 @@ async function ceoMiamala(date){
   if(free.length){ const c=await sb.from('mikopo_clients').select('id,jina').in('id',free.map(x=>x.client_id)); (c.data||[]).forEach(x=>names[x.id]=x.jina); }
   if(seq!==CEO_SEQ) return;
   const label={imeingizwa:'Imeingizwa',imerudishwa:'Imerudishwa',tayari:'Imeidhinishwa, haijaingizwa',inasubiri:'Haijaidhinishwa',imekataliwa:'Imekataliwa'};
-  const row=(name,amt,tag)=>`<div class="sec-desc" style="margin:0 0 3px;">${esc(name||'—')} — <b>${fmt(Number(amt)||0)}</b> · ${tag}</div>`;
+  const td='border:1px solid var(--border);padding:5px 6px;';
+  const row=(name,amt,tag)=>`<tr><td style="${td}">${esc(name||'—')}</td><td style="${td}text-align:right">${fmt(Number(amt)||0)}</td><td style="${td}">${tag}</td></tr>`;
   box.innerHTML='<div class="sub-h">Miamala yote (CEO · kuona tu)</div>'+AGENTS.map(a=>{
     const rows=lines.filter(x=>x.agent_code===a.code).map(x=>row(x.client_name,x.amount,label[x.state]||esc(x.state)))
       .concat(free.filter(x=>x.agent_code===a.code).map(x=>row(names[x.client_id],x.mkopo,'<b class="bad">Bila ombi</b>')));
-    return `<div style="margin-bottom:8px;"><b>${esc(a.name)}</b>${rows.join('')||'<div class="sec-desc">Hakuna muamala.</div>'}</div>`;
+    return `<div style="margin-bottom:8px;"><b>${esc(a.name)}</b>${rows.length?`<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="${td}text-align:left">Mteja</th><th style="${td}text-align:right">Kiasi</th><th style="${td}text-align:left">Hali</th></tr>${rows.join('')}</table>`:'<div class="sec-desc">Hakuna muamala.</div>'}</div>`;
   }).join('');
 }
 

@@ -234,7 +234,8 @@ addEventListener("beforeunload",show)})();</script>
     </div>
   </div>
 
-  <div class="rf-sub" id="rfSubBox" style="display:none;background:var(--card,#0b2a5b);border:1px solid var(--border,#1d3f74);border-radius:14px;padding:12px;margin:10px 0 14px;"></div>
+  <style>#rfSubBox input,#rfSubBox select{box-sizing:border-box;background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--border)!important;border-radius:8px}#rfSubBox .lbl{color:var(--sub)!important}#rfSubBox table{width:100%;border-collapse:collapse}#rfSubBox th,#rfSubBox td{border:1px solid var(--border);padding:5px 8px;color:var(--text);text-align:right}#rfSubBox th{background:var(--panel2)}#rfSubBox td input{width:100%;padding:6px;text-align:right}</style>
+  <div class="rf-sub" id="rfSubBox" style="display:none;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0 14px;"></div>
   <div class="tabs">
     <div class="tab active" id="tabFast" onclick="switchTab('fast')" data-i18n="rf_quick_fill">⚡ Quick Fill</div>
     <div class="tab" id="tabFind" onclick="switchTab('find')" data-i18n="rf_find_by_date">🔎 Find by Date</div>
@@ -867,7 +868,7 @@ async function rfSubLoad(){
   rfTotal();
 }
 function rfTotal(){
-  let t=0; RF_DEN.forEach(d=>{ const v=parseInt((document.getElementById('rfn-'+d)||{}).value,10)||0; t+=d*v; });
+  let t=0; RF_DEN.forEach(d=>{ const v=parseInt((document.getElementById('rfn-'+d)||{}).value,10)||0; t+=d*v; const s=document.getElementById('rfs-'+d); if(s) s.textContent=(d*v).toLocaleString('en-US'); });
   const el=document.getElementById('rfTot'); if(el) el.textContent=t.toLocaleString('en-US');
 }
 let RF_CEO=null, RF_SEQ=0;
@@ -891,7 +892,7 @@ async function rfCeoLoad(box){
   const st=s=>H[s]?H[s].status:'haijawasilishwa';
   const inp=(id,label,val,off)=>`<div><div class="lbl">${label}</div><input type="number" min="0" inputmode="numeric" id="${id}" value="${val||''}" ${off?'disabled':''} oninput="rfTotal()"></div>`;
   box.innerHTML=head+`<div style="font-size:12px;margin-bottom:8px;">Marejesho: ${st('marejesho')} · Ada: ${st('ada')} · Chenji: ${st('chenji')}</div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${RF_DEN.map(d=>inp('rfn-'+d,d.toLocaleString('en-US'),x['d'+d],ok('marejesho'))).join('')}</div>
+   <table><tr><th>Noti</th><th>Idadi</th><th>Kiasi</th></tr>${RF_DEN.map(d=>`<tr><td>${d.toLocaleString('en-US')}</td><td><input type="number" min="0" inputmode="numeric" id="rfn-${d}" value="${x['d'+d]||''}" ${ok('marejesho')?'disabled':''} oninput="rfTotal()"></td><td id="rfs-${d}">0</td></tr>`).join('')}</table>
    <div style="display:flex;justify-content:space-between;margin-top:10px;"><span>Jumla ya noti</span><b id="rfTot">0</b></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">${inp('rfAda','Ada (TZS)',x.ada,ok('ada'))}${inp('rfChenji','Chenji (TZS)',x.chenji,ok('chenji'))}</div>
    <button class="btn-sub" id="rfBtn" onclick="rfSubmit()">Wasilisha kwa Combine</button><div id="rfMsg" style="font-size:12px;margin-top:6px;"></div>`;
