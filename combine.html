@@ -390,8 +390,24 @@ async function ceoMiamala(date){
   box.innerHTML='<div class="sub-h">Miamala yote (CEO · kuona tu)</div>'+AGENTS.map(a=>{
     const rows=lines.filter(x=>x.agent_code===a.code).map(x=>row(x.client_name,x.amount,label[x.state]||esc(x.state)))
       .concat(free.filter(x=>x.agent_code===a.code).map(x=>row(names[x.client_id],x.mkopo,'<b class="bad">Bila ombi</b>')));
-    return `<div style="margin-bottom:8px;"><b>${esc(a.name)}</b>${rows.length?`<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="${td}text-align:left">Mteja</th><th style="${td}text-align:right">Kiasi</th><th style="${td}text-align:left">Hali</th></tr>${rows.join('')}</table>`:'<div class="sec-desc">Hakuna muamala.</div>'}</div>`;
+    return `<div style="margin-bottom:8px;"><b>${esc(a.name)}</b>${rows.length?`<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="${td}text-align:left">Mteja</th><th style="${td}text-align:right">Kiasi</th><th style="${td}text-align:left">Hali</th></tr>${rows.join('')}</table>`:'<div class="sec-desc">Hakuna muamala.</div>'}${ceoBtn(a.code,free)}</div>`;
   }).join('');
+}
+
+function ceoBtn(code,free){
+  const f=free.filter(x=>x.agent_code===code).reduce((s,x)=>s+(Number(x.mkopo)||0),0); if(!f) return '';
+  const total=f+(MIAMALA_CAPS[code]||0);
+  return `<button type="button" style="width:100%;margin-top:6px;padding:10px;font-weight:700" data-total="${total}" data-code="${esc(code)}" data-date="${esc(CUR_DATE)}" onclick="ceoWeka(this)">Weka kwenye Miamala: ${fmt(total)}</button>`;
+}
+function ceoWeka(b){
+  const code=b.dataset.code, e=DAY.agent.miamala[code]; if(!e) return;
+  let left=Number(b.dataset.total)-sumD(e.counts);
+  if(left<=0){ alert('Kiasi hiki tayari kimejazwa.'); return; }
+  const add={}; DENOMS.forEach(d=>{ add[d]=Math.floor(left/d); left-=add[d]*d; });
+  if(left){ alert('Kiasi hakigawanyiki kwa noti. Jaza kwa mkono.'); return; }
+  DENOMS.forEach(d=>e.counts[d]=(Number(e.counts[d])||0)+add[d]);
+  fillInputs(); recalc(); renderMiamalaCaps(); markDirty();
+  alert('Noti zimejazwa. Hakiki, kisha bonyeza "Hifadhi siku".');
 }
 
 function collapseMiamala(){
