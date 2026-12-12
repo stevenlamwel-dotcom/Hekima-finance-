@@ -601,7 +601,7 @@ function renderSections(){
 
   H.push(sec('asubuhi','6 · PESA ASUBUHI',
     `<div class="sub-h" style="margin-top:10px">Inatarajiwa (Baada ya Asubuhi)</div>
-     <p class="sec-desc" style="margin:0 0 8px">Pesa Mwanzoni + Ongezeko − Miamala − Matumizi</p>
+     <p class="sec-desc" style="margin:0 0 8px">Pesa Mwanzoni + Ongezeko + Ada − Miamala − Matumizi</p>
      ${outGrid('aq')}
      ${totalLine('JUMLA INATARAJIWA','t-aq')}
      <div class="sub-h">Uliyohesabu (Pesa Asubuhi)</div>
@@ -630,7 +630,7 @@ function renderSections(){
      ${agentGrid('marejesho')}`));
 
   H.push(sec('ada','9b · ADA / KAMISHENI',
-    `<p class="sec-desc">Ada au kamisheni zilizokabidhiwa na mawakala. Combine anahakiki tu. Zikithibitishwa zinaongeza fedha taslimu.</p>
+    `<p class="sec-desc">Ada au kamisheni zilizokabidhiwa na mawakala. Combine anahakiki tu. Zikithibitishwa zinaongeza pesa za matumizi (sehemu ya 6).</p>
      ${handoverPanel('ada')}<div class="hk-hide">${inputGrid('data-kind="count" data-sec="ada"')}</div>
      ${totalLine('JUMLA','t-ada')}`));
 
@@ -694,10 +694,10 @@ function compute(){
     M.CC[d] = AGENTS.reduce((s,a)=>s+DAY.agent.chenji[a.code].counts[d],0);
     M.AK[d] = CATS.reduce((s,c)=>s+DAY.mat[c].counts[d],0);
     M.m1[d] = PREV.counts[d] - C.mwanzoni[d];
-    M.AQ[d] = C.mwanzoni[d] + C.ongezeko1[d] - M.Y[d] - M.AK[d];
+    M.AQ[d] = C.mwanzoni[d] + C.ongezeko1[d] + C.ada[d] - M.Y[d] - M.AK[d];
     M.m2[d] = M.AQ[d] - C.asubuhi[d];
     M.m3[d] = C.asubuhi[d] - C.mchana[d];
-    M.CF[d] = C.mchana[d] + C.ongezeko2[d] + M.BQ[d] + M.CC[d] + C.ada[d] + C.adjust_plus[d] - C.adjust_minus[d] - C.punguzo[d];
+    M.CF[d] = C.mchana[d] + C.ongezeko2[d] + M.BQ[d] + M.CC[d] + C.adjust_plus[d] - C.adjust_minus[d] - C.punguzo[d];
     M.m4[d] = M.CF[d] - C.usiku[d];
   });
   return M;

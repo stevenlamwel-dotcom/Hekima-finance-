@@ -736,7 +736,7 @@ async function bxWithdraw(){
 </script>
 
 <script>
-/* ---- Ada ya siku inalinganishwa na mikopo iliyotolewa siku hiyo (12%) ---- */
+/* ---- Ada ya siku inalinganishwa na mikopo iliyotolewa siku hiyo (Mpya 6,000 · Zamani 5,000 kwa mkopo) ---- */
 async function adaCheck(){
   const box=document.getElementById('c-ada-chk'); if(!box) return;
   const r = await sb.rpc('ada_check', { p_date: CUR_DATE });
@@ -745,7 +745,7 @@ async function adaCheck(){
   document.getElementById('c-ada-exp').textContent = fmt(d.expected||0);
   if(d.matches){ box.className='msg ok'; box.textContent='Ada inalingana na mikopo ya siku hii ✓'; }
   else { box.className='msg err';
-    box.textContent = 'Ada hailingani: Combine '+fmt(d.entered||0)+' · inatarajiwa '+fmt(d.expected||0)+' (mikopo '+(d.loans_count||0)+' jumla '+fmt(d.loans_total||0)+' × 12%). Tofauti '+fmt(d.difference||0); }
+    box.textContent = 'Ada hailingani: Combine '+fmt(d.entered||0)+' · inatarajiwa '+fmt(d.expected||0)+' (mikopo '+(d.loans_count||0)+' jumla '+fmt(d.loans_total||0)+'; Mpya 6,000, Zamani 5,000 kwa mkopo). Tofauti '+fmt(d.difference||0); }
 }
 
 function lnEsc(v){ return String(v==null?'':v).replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
