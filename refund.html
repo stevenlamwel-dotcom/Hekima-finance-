@@ -865,7 +865,7 @@ async function rfSubLoad(){
     <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:13px;"><span>Jumla ya noti</span><b id="rfTot">0</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;"><div><div class="lbl">Ada (TZS)</div><input type="number" min="0" inputmode="numeric" id="rfAda" placeholder="0" style="width:100%;"></div><div><div class="lbl">Chenji (TZS)</div><input type="number" min="0" inputmode="numeric" id="rfChenji" placeholder="0" style="width:100%;"></div></div>
     <button class="btn-sub" id="rfBtn" onclick="rfSubmit()" ${locked?'disabled':''}>${locked?'Imefungwa':'Wasilisha kwa Combine'}</button>
     <div id="rfMsg" style="font-size:12px;margin-top:6px;"></div>`;
-  rfTotal();
+  rfTotal(); rfAdaHint(ME.agent_code, rfTodayISO());
 }
 function rfTotal(){
   let t=0; RF_DEN.forEach(d=>{ const v=parseInt((document.getElementById('rfn-'+d)||{}).value,10)||0; t+=d*v; const s=document.getElementById('rfs-'+d); if(s) s.textContent=(d*v).toLocaleString('en-US'); });
@@ -896,7 +896,17 @@ async function rfCeoLoad(box){
    <div style="display:flex;justify-content:space-between;margin-top:10px;"><span>Jumla ya noti</span><b id="rfTot">0</b></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">${inp('rfAda','Ada (TZS)',x.ada,ok('ada'))}${inp('rfChenji','Chenji (TZS)',x.chenji,ok('chenji'))}</div>
    <button class="btn-sub" id="rfBtn" onclick="rfSubmit()">Wasilisha kwa Combine</button><div id="rfMsg" style="font-size:12px;margin-top:6px;"></div>`;
-  rfTotal();
+  rfTotal(); rfAdaHint(C.agent, C.date);
+}
+async function rfAdaHint(agent,date){
+  const el=document.getElementById('rfAda'); if(!el||!agent) return;
+  const next=new Date(Date.parse(date+'T00:00:00Z')+864e5).toISOString().slice(0,10);
+  const r=await sb.from('mikopo_loans').select('mteja').eq('agent_code',agent).gte('d_kupewa',date+'T00:00:00+03:00').lt('d_kupewa',next+'T00:00:00+03:00');
+  if(r.error||!document.getElementById('rfAda')) return;
+  const n=(r.data||[]).filter(x=>x.mteja==='MPYA').length, z=(r.data||[]).length-n, tot=n*6000+z*5000;
+  let h=document.getElementById('rfAdaH'); if(!h){ h=document.createElement('div'); h.id='rfAdaH'; h.className='lbl'; h.style.marginTop='4px'; el.parentElement.appendChild(h); }
+  h.textContent='Ada inayotarajiwa: Wapya '+n+' × 6,000 + Wazamani '+z+' × 5,000 = '+tot.toLocaleString('en-US');
+  if(!el.disabled && !Number(el.value)) el.value=tot||'';
 }
 async function rfSubmit(){
   const counts={}; RF_DEN.forEach(d=>{ const v=parseInt(document.getElementById('rfn-'+d).value,10)||0; if(v>0) counts[d]=v; });
