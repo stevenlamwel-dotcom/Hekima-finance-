@@ -893,12 +893,37 @@ const bmAdaPill=s=>{ const x=BM_ADA[s]||BM_ADA.hakuna; return bmPill(x[0],x[1]);
 async function bmHqFlag(){ if(BM.hq===null){ const r=await sb.rpc('balance_is_hq'); BM.hq=(r.data===true); } return BM.hq; }
 async function bmNames(){ if(Object.keys(BM.names).length) return; const g=await sb.from('regions').select('code,name'); (g.data||[]).forEach(x=>BM.names[x.code]=x.name); }
 
+/* ---- Cash ya ofisini: hukumu kwa Pesa Usiku ya mwisho ya Combine tu (M4).
+   M1/M2/M3 (hatua za asubuhi/mchana) ni taarifa tu; zikifutana hazifanyi siku Haijabalance. ---- */
+function bmFixCash(d){
+  if(!d||!Array.isArray(d.checks)) return d;
+  let changed=false;
+  d.checks.forEach(k=>{
+    if(k&&k.key==='cash'&&!k.ok&&Math.abs((Number(k.a)||0)-(Number(k.b)||0))<0.5){ k.ok=true; k.diff=0; changed=true; }
+  });
+  if(changed){ d.problems=d.checks.filter(k=>!k.ok).length; d.all_ok=(d.problems===0); }
+  return d;
+}
+async function bmFixRegions(regs){
+  const bad=regs.filter(x=>x&&x.has_data&&!x.all_ok);
+  await Promise.all(bad.map(async x=>{
+    try{
+      if(Array.isArray(x.checks)){ bmFixCash(x); return; }
+      const r=await sb.rpc('balance_region_day',{p_region:x.code,p_date:CUR_DATE});
+      if(r.error||!r.data) return;
+      const f=bmFixCash(r.data);
+      if(f.all_ok) x.all_ok=true;
+    }catch(e){}
+  }));
+}
+
 /* ---- Mikoa (Balance kuu) ---- */
 async function bmMikoa(){
   const el=$('bx-mikoa');
   const r=await sb.rpc('balance_company_day',{p_date:CUR_DATE});
   if(r.error){ el.innerHTML=bxErr(r.error); return; }
   const d=r.data||{}, t=d.totals||{}, regs=d.regions||[];
+  await bmFixRegions(regs);
   regs.forEach(x=>BM.names[x.code]=x.name);
   if(ROLE==='balance' && regs.length===1){ BM.region=regs[0].code; BM.solo=true; bxShow('region',1); return; }
   const bad=regs.filter(x=>x.has_data&&!x.all_ok).length;
@@ -926,6 +951,7 @@ async function bmRegion(){
     sb.from('combine_day_status').select('*').eq('region_code',BM.region).eq('work_date',CUR_DATE).maybeSingle()
   ]);
   if(r.error){ el.innerHTML=bxErr(r.error); return; }
+  bmFixCash(r.data);
   BM.cache={d:r.data,S:row.data||null};
   const d=r.data, S=BM.cache.S, m=d.mtaji||{}, nm=d.region_name||BM.names[BM.region]||BM.region, ad=d.ada||{};
   let bn;
@@ -955,7 +981,7 @@ async function bmBody(){
   const box=$('bmBody'); if(!box||!BM.cache) return;
   const {d,S}=BM.cache, c=d.cash||{}, ad=d.ada||{}, tr=ad.transfer;
   if(BM.tab==='ukaguzi'){
-    const hint=k=>{ if(k.ok) return ''; if(k.key==='marejesho'&&k.diff>0) return ' (pesa iko mkononi mwa wakala)'; if(k.key==='cash') return ' · hatua: M1 '+bmN(c.m1)+', M2 '+bmN(c.m2)+', M3 '+bmN(c.m3)+', M4 '+bmN(c.m4); return ''; };
+    const hint=k=>{ if(k.key==='cash'&&(!k.ok||c.m1||c.m2||c.m3||c.m4)) return ' · hatua: M1 '+bmN(c.m1)+', M2 '+bmN(c.m2)+', M3 '+bmN(c.m3)+', M4 '+bmN(c.m4); if(k.ok) return ''; if(k.key==='marejesho'&&k.diff>0) return ' (pesa iko mkononi mwa wakala)'; return ''; };
     const checks=(d.checks||[]).map((k,i)=>`<div class="bm-ck"><div><div class="bm-a">${i+1}. ${bmE(k.label)}</div><div class="bm-s">${bmE(k.a_label)}: ${bmN(k.a)} · ${bmE(k.b_label)}: ${bmN(k.b)}${k.ok?'':' · tofauti '+bmN(k.diff)}${hint(k)}</div></div>${k.ok?bmPill('bm-ok','Imebalance'):bmPill('bm-no','Haijabalance')}</div>`).join('');
     const eq=(l,v,sign)=>`<div class="bm-eq"><span class="m">${l}</span><span>${sign||''}${bmN(v)}</span></div>`;
     const act=(d.status==='imewasilishwa'&&bmCan())?`<div class="bx-panel"><div class="t">Ukaguzi wako</div>
