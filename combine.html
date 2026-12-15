@@ -688,18 +688,27 @@ function renderSections(){
 function compute(){
   const C=DAY.counts;
   const M={Y:{},AK:{},BQ:{},CC:{},AQ:{},m1:{},m2:{},m3:{},CF:{},m4:{}};
+  /* Sheria za ukaguzi: opening inajiweka yenyewe kutoka usiku wa jana (au START);
+     asubuhi/mchana ni hiari (onyo tu); Cash inakaguliwa mwishoni (usiku) tu;
+     matumizi yaliyokubaliwa tu ndiyo yanapunguza cash. */
+  const eMw=!isBlank(C.mwanzoni), eAs=!isBlank(C.asubuhi), eMc=!isBlank(C.mchana), eUs=!isBlank(C.usiku);
   DENOMS.forEach(d=>{
     M.Y[d]  = AGENTS.reduce((s,a)=>s+DAY.agent.miamala[a.code].counts[d],0);
     M.BQ[d] = AGENTS.reduce((s,a)=>s+DAY.agent.marejesho[a.code].counts[d],0);
     M.CC[d] = AGENTS.reduce((s,a)=>s+DAY.agent.chenji[a.code].counts[d],0);
-    M.AK[d] = CATS.reduce((s,c)=>s+DAY.mat[c].counts[d],0);
-    M.m1[d] = PREV.counts[d] - C.mwanzoni[d];
-    M.AQ[d] = C.mwanzoni[d] + C.ongezeko1[d] + C.ada[d] - M.Y[d] - M.AK[d];
-    M.m2[d] = M.AQ[d] - C.asubuhi[d];
-    M.m3[d] = C.asubuhi[d] - C.mchana[d];
-    M.CF[d] = C.mchana[d] + C.ongezeko2[d] + M.BQ[d] + M.CC[d] + C.adjust_plus[d] - C.adjust_minus[d] - C.punguzo[d];
-    M.m4[d] = M.CF[d] - C.usiku[d];
+    M.AK[d] = CATS.reduce((s,c)=>s+(DAY.mat[c].status==='imekubaliwa' ? DAY.mat[c].counts[d] : 0),0);
+    const open = eMw ? C.mwanzoni[d] : PREV.counts[d];
+    M.m1[d] = eMw ? PREV.counts[d] - C.mwanzoni[d] : 0;
+    M.AQ[d] = open + C.ongezeko1[d] + C.ada[d] - M.Y[d] - M.AK[d];
+    M.m2[d] = eAs ? M.AQ[d] - C.asubuhi[d] : 0;
+    const prior = eAs ? C.asubuhi[d] : M.AQ[d];
+    M.m3[d] = eMc ? prior - C.mchana[d] : 0;
+    const base = eMc ? C.mchana[d] : prior;
+    M.CF[d] = base + C.ongezeko2[d] + M.BQ[d] + M.CC[d] + C.adjust_plus[d] - C.adjust_minus[d] - C.punguzo[d];
   });
+  const move = eMw || eAs || eMc || [C.ongezeko1,C.ada,M.Y,M.AK,C.ongezeko2,M.BQ,M.CC,C.adjust_plus,C.adjust_minus,C.punguzo].some(o=>!isBlank(o));
+  const skip = !eUs && !move;   /* siku isiyo na shughuli wala hesabu ya usiku: hakuna cha kukagua */
+  DENOMS.forEach(d=>{ M.m4[d] = skip ? 0 : M.CF[d] - C.usiku[d]; });
   return M;
 }
 function setOut(key, arr, isMiss){
@@ -715,9 +724,9 @@ function setT(id,val,isMiss){
   el.textContent=fmt(val);
   el.className=(isMiss && val!==0) || val<0 ? 'bad' : '';
 }
-function setBadge(id,val){
+function setBadge(id,val,lbl){
   const b=$('b-'+id); if(!b) return;
-  if(val!==0){ b.textContent='Miss '+fmt(val); b.style.display='inline-block'; } else { b.style.display='none'; }
+  if(val!==0){ b.textContent=(lbl||'Miss')+' '+fmt(val); b.style.display='inline-block'; } else { b.style.display='none'; }
 }
 function recalc(){
   if(!DAY) return;
@@ -743,7 +752,7 @@ function recalc(){
   Object.keys(S).forEach(k=>{ const el=$('s-'+k); if(el) el.textContent=fmt(S[k]); });
   const adjNet=T.adjp-T.adjm;
   const sa=$('s-adjust'); if(sa) sa.textContent=(adjNet>0?'+':'')+fmt(adjNet);
-  setBadge('mwanzoni',T.m1); setBadge('asubuhi',T.m2); setBadge('mchana',T.m3); setBadge('usiku',T.m4);
+  setBadge('mwanzoni',T.m1,'Onyo'); setBadge('asubuhi',T.m2,'Onyo'); setBadge('mchana',T.m3,'Onyo'); setBadge('usiku',T.m4);
 
   AGENT_SECS.forEach(s=>AGENTS.forEach(a=>{
     const el=$(`ag-${s}-${a.code}`); if(el) el.textContent=fmt(sumD(DAY.agent[s][a.code].counts));

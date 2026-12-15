@@ -191,6 +191,9 @@ addEventListener("beforeunload",show)})();</script>
   <div id="bx-kampuni" class="bx-panel" data-bxtab="kampuni"></div>
   <div id="bx-uhamisho" class="bx-panel" data-bxtab="uhamisho"></div>
   <div id="bx-hq" class="bx-panel" data-bxtab="hq"></div>
+  <div id="bx-adain" class="bx-panel" data-bxtab="adain"></div>
+  <div id="bx-adagap" class="bx-panel" data-bxtab="adagap"></div>
+  <div id="bx-adadetail" class="bx-panel" data-bxtab="adadetail"></div>
 
   <div class="card" id="pendingCard" style="display:none">
     <h2>Matumizi Yanayosubiri Idhini</h2>
@@ -334,7 +337,7 @@ async function computeAndRender(){
 async function loadAll(){
   updateDateLabel();
   await computeAndRender();
-  if(ROLE!=='balance'){ loadOffice(); loadPayPending(); }
+  if(ROLE!=='balance' && ROLE!=='ada'){ loadOffice(); loadPayPending(); }
   if(typeof bxRefresh==='function') bxRefresh();
 }
 
@@ -350,17 +353,23 @@ async function init(){
     if(!role){
       const probe=await sb.rpc('balance_company_day',{p_date:todayStr()});
       const regs=(probe.data&&probe.data.regions)||[];
-      if(!regs.length){ (window.HkNav?HkNav.home():location.replace('portal.html')); return; }
-      role='balance';
+      if(regs.length){ role='balance'; }
+      else{
+        const ao=await sb.rpc('ada_is_officer');
+        if(ao.data===true){ role='ada'; }
+        else{ (window.HkNav?HkNav.home():location.replace('portal.html')); return; }
+      }
     }
     ROLE=role;
-    $('roleLabel').textContent = ROLE==='super' ? 'Admin Mkuu' : (ROLE==='balance' ? 'Mhakiki wa Balance' : 'Msimamizi wa Combine');
+    $('roleLabel').textContent = ROLE==='super' ? 'Admin Mkuu' : (ROLE==='balance' ? 'Mhakiki wa Balance' : (ROLE==='ada' ? 'Afisa wa Ada' : 'Msimamizi wa Combine'));
     if(ROLE==='balance'){ BX_TABS.length=0; BX_TABS.push(['mikoa','Mikoa'],['kampuni','Cash'],['uhamisho','Uhamisho']); }
+    if(ROLE==='ada'){ BX_TABS.length=0; BX_TABS.push(['adain','Ada'],['adagap','Taarifa']); BX_TAB='adain'; }
     bxTabsRender();
     $('authGate').style.display='none'; $('appContent').style.display='block';
     $('hDate').value=todayStr(); CUR_DATE=todayStr();
+    if(ROLE==='ada') bxShow('adain',true);
     await loadAll();
-    if(ROLE!=='balance') await loadOwing();
+    if(ROLE!=='balance' && ROLE!=='ada') await loadOwing();
   }catch(e){ gateMessage('Hitilafu isiyotarajiwa: '+(e.message||e), true); }
 }
 window.addEventListener('load', init);
@@ -425,7 +434,7 @@ async function payRun(id, period, net){
 
 <script>
 /* ======== BALANCE: Dashboard, Cash & Mikopo, Matumizi, Mishahara, Faida/Hasara, Tahadhari ======== */
-const BX_TABS=[['mikoa','Mikoa'],['kampuni','Cash'],['uhamisho','Uhamisho'],['hq','Makao Makuu'],['dashboard','Dashboard'],['cash','Mikopo & Faida'],['ada','Ada za Mikopo'],['matumizi','Matumizi'],['mishahara','Mishahara'],['pl','Faida/Hasara'],['tahadhari','Tahadhari'],['siku','Bad Debt']];
+const BX_TABS=[['mikoa','Mikoa'],['kampuni','Cash'],['uhamisho','Uhamisho'],['hq','Makao Makuu'],['dashboard','Dashboard'],['cash','Mikopo & Faida'],['ada','Ada za Mikopo'],['adain','Ada Zilizoingia'],['adagap','Ada Zisizoingia'],['matumizi','Matumizi'],['mishahara','Mishahara'],['pl','Faida/Hasara'],['tahadhari','Tahadhari'],['siku','Bad Debt']];
 let BX_MORE_OPEN=false;
 let BX_TAB='mikoa', BX_ALERT_N=0, BX_OWING=[], BX_PL={from:'',to:'',preset:'month'};
 const bxN = n => fmt(Number(n)||0);
@@ -460,6 +469,8 @@ const BX_SVG={
   tahadhari:'<path d="M10 5a2 2 0 1 1 4 0c3 1 5 3.5 5 7v3l2 2H3l2-2v-3c0-3.5 2-6 5-7z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/>',
   siku:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>'
 };
+BX_SUBT.adain='Ada zilizoingia'; BX_SUBT.adagap='Muamala bila ada';
+BX_SVG.adain=BX_SVG.ada; BX_SVG.adagap=BX_SVG.siku;
 const bxIcon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(BX_SVG[k]||BX_SVG.dots)+'</svg>';
 function bxMoreSet(o){ BX_MORE_OPEN=!!o; bxTabsRender(); }
 function bxTabsRender(){
@@ -468,16 +479,16 @@ function bxTabsRender(){
   const tabs=BX_TABS, direct=tabs.length<=5;
   const prim=direct?tabs.map(t=>t[0]):BX_PRIMARY.filter(k=>tabs.some(t=>t[0]===k));
   const more=direct?[]:tabs.filter(t=>!prim.includes(t[0]));
-  const cur=BX_TAB==='region'?'mikoa':BX_TAB;
+  const cur=BX_TAB==='region'?'mikoa':(BX_TAB==='adadetail'?'adagap':BX_TAB);
   const pend=(window.BX_PEND||0)+(window.BX_PENDQ||0);
   const lbl=k=>BX_DOCK_LBL[k]||(tabs.find(t=>t[0]===k)||[k,k])[1];
-  let h=prim.map(k=>`<button class="hk-dk ${(k===cur&&!BX_MORE_OPEN)?'on':''}" onclick="bxShow('${k}')" aria-label="${lbl(k)}">${bxIcon(k)}<span>${lbl(k)}</span>${k==='matumizi'&&pend>0&&cur!=='matumizi'?'<i class="hk-dot"></i>':''}</button>`).join('');
+  let h=prim.map(k=>`<button class="hk-dk ${(k===cur&&!BX_MORE_OPEN)?'on':''}" onclick="bxShow('${k}')" aria-label="${lbl(k)}">${bxIcon(k)}<span>${lbl(k)}</span>${k==='matumizi'&&pend>0&&cur!=='matumizi'?'<i class="hk-dot"></i>':''}${k==='adagap'&&(window.BX_GAP_N||0)>0&&cur!=='adagap'?`<i class="hk-dot n">${window.BX_GAP_N}</i>`:''}</button>`).join('');
   if(more.length) h+=`<button class="hk-dk ${(more.some(t=>t[0]===cur)||BX_MORE_OPEN)?'on':''}" onclick="bxMoreSet(!BX_MORE_OPEN)" aria-label="Zaidi">${bxIcon('dots')}<span>Zaidi</span>${BX_ALERT_N?`<i class="hk-dot n">${BX_ALERT_N}</i>`:''}</button>`;
   host.style.gridTemplateColumns=`repeat(${prim.length+(more.length?1:0)},minmax(0,1fr))`;
   host.innerHTML=h;
   let sheet=$('hkMore');
   if(!sheet){ sheet=document.createElement('div'); sheet.id='hkMore'; sheet.className='hk-more'; sheet.onclick=e=>{ if(e.target===sheet) bxMoreSet(false); }; document.body.appendChild(sheet); }
-  sheet.innerHTML=more.length?'<div class="hk-more-in">'+more.map(t=>`<button class="hk-z ${t[0]===cur?'on':''}" onclick="bxShow('${t[0]}')">${bxIcon(t[0])}<div class="n">${t[1]}</div><div class="s">${BX_SUBT[t[0]]||''}</div>${t[0]==='tahadhari'&&BX_ALERT_N?`<i class="hk-dot n">${BX_ALERT_N}</i>`:''}</button>`).join('')+'</div>':'';
+  sheet.innerHTML=more.length?'<div class="hk-more-in">'+more.map(t=>`<button class="hk-z ${t[0]===cur?'on':''}" onclick="bxShow('${t[0]}')">${bxIcon(t[0])}<div class="n">${t[1]}</div><div class="s">${BX_SUBT[t[0]]||''}</div>${t[0]==='tahadhari'&&BX_ALERT_N?`<i class="hk-dot n">${BX_ALERT_N}</i>`:''}${t[0]==='adagap'&&(window.BX_GAP_N||0)>0?`<i class="hk-dot n">${window.BX_GAP_N}</i>`:''}</button>`).join('')+'</div>':'';
   sheet.classList.toggle('open',BX_MORE_OPEN&&more.length>0);
 }
 function bxShow(t,silent){
@@ -492,7 +503,7 @@ async function bxAlertCount(){
 }
 async function bxRefresh(){
   if(!ROLE) return;
-  const f={mikoa:bmMikoa,region:bmRegion,kampuni:bmCash,uhamisho:bmUhamisho,hq:bmHq,dashboard:bxDashboard,cash:bxCash,ada:bxAda,matumizi:bxMatumizi,mishahara:bxMishahara,pl:bxPL,tahadhari:async()=>{ await bxAlerts(); await bmAdaAlerts(); }}[BX_TAB];
+  const f={mikoa:bmMikoa,region:bmRegion,kampuni:bmCash,uhamisho:bmUhamisho,hq:bmHq,dashboard:bxDashboard,cash:bxCash,ada:bxAda,adain:bxAdaIn,adagap:bxAdaGap,adadetail:bxAdaDetail,matumizi:bxMatumizi,mishahara:bxMishahara,pl:bxPL,tahadhari:async()=>{ await bxAlerts(); await bmAdaAlerts(); }}[BX_TAB];
   if(f) await f(); else bxAlertCount();
 }
 
@@ -936,8 +947,8 @@ async function bmMikoa(){
     </div>
     <div class="bx-panel"><div class="t">Mikoa (gusa kufungua Balance ya mkoa)${bad?bmPill('bm-no',bad+' haijabalance'):''}</div>
     ${regs.length?regs.map(x=>{ const m=x.mtaji||{}, c=x.cash||{}; return `<div class="bm-row" onclick="bmOpen('${bmE(x.code)}')"><div><div class="bm-n">${bmE(x.name)}${bmBal(x)}${bmSt(x.status)}${x.ada_problems?bmPill('bm-no','Ada: shida'):''}${x.matumizi_pending?bmPill('bm-wn','Matumizi '+x.matumizi_pending):''}</div><div class="bm-s">Cash ${bmN(c.amount)} · Safi ${bmN(m.safi)} · Chafu ${bmN(m.chafu)} · Mawakala ${bmN(x.agents)} · Wateja ${bmN(m.wateja)}</div></div><div class="bm-v">${bmN(m.jumla)} ›</div></div>`; }).join(''):'<div class="empty">Hakuna mkoa unaoruhusiwa kuona.</div>'}
-    </div><div id="bmAccess"></div>`;
-  if(ROLE==='super') bmAccess();
+    </div><div id="bmAccess"></div><div id="bmAdaAccess"></div>`;
+  if(ROLE==='super'){ bmAccess(); bmAdaAccess(); }
 }
 function bmOpen(code){ BM.region=code; BM.tab='ukaguzi'; bxShow('region'); }
 
@@ -1210,6 +1221,92 @@ async function bmAccAdd(){
 }
 async function bmAccSet(u,rg){ const r=await sb.from('balance_access').update({region_code:rg||null}).eq('user_id',u); if(r.error) alert('Imeshindwa: '+r.error.message); }
 async function bmAccDel(u){ if(!confirm('Kuondoa ruhusa ya Balance kwa mtu huyu?')) return; const r=await sb.from('balance_access').delete().eq('user_id',u); if(r.error){ alert('Imeshindwa: '+r.error.message); return; } bmAccess(); }
+</script>
+<script>
+/* ======== Ada za mikopo: zilizoingia + miamala ambayo ada yake haijaingia ======== */
+window.BX_GAP_N=0;
+let ADA_DATA=null, ADA_SEL=null;
+async function adaLoad(){
+  const r=await sb.rpc('ada_fee_overview',{p_days:31});
+  if(r.error) return {error:r.error};
+  ADA_DATA=r.data||{}; window.BX_GAP_N=Number(ADA_DATA.gap_count)||0; bxTabsRender();
+  return {data:ADA_DATA};
+}
+async function bxAdaIn(){
+  const el=$('bx-adain'); el.innerHTML='<div class="card"><div class="empty">Inapakia...</div></div>';
+  const r=await adaLoad(); if(r.error){ el.innerHTML=bxErr(r.error); return; }
+  const d=r.data, rows=d.agent_days||[];
+  el.innerHTML=`<div class="bx-grid">
+      <div class="bx-mini"><div class="l">Ada zilizoingia leo</div><div class="v good">${bmN(d.received_today)}</div></div>
+      <div class="bx-mini"><div class="l">Ada zisizoingia</div><div class="v ${Number(d.gap_total)>0?'bad':''}">${bmN(d.gap_total)}</div></div>
+      <div class="bx-mini" style="grid-column:1/-1"><div class="l">Ada zilizoingia siku 31 zilizopita</div><div class="v">${bmN(d.received_total)}</div></div>
+    </div>
+    ${Number(d.gap_count)>0?`<div class="bx-alert" onclick="bxShow('adagap')" style="cursor:pointer"><div class="t" style="color:var(--red)">Muamala ${bmN(d.gap_count)} umetoka, ada haijaingia</div><div class="m">Gusa kuona orodha.</div></div>`:''}
+    <div class="bx-panel"><div class="t">Ada kwa wakala</div>
+    ${rows.length?rows.slice(0,60).map(x=>{
+      const miss=Number(x.expected)>Number(x.received);
+      return `<div class="bm-ck"><div><div class="bm-a">${bmE(x.agent_name||x.agent_code)} · ${bmE(x.work_date)}</div><div class="bm-s">Inatakiwa ${bmN(x.expected)}</div></div><div style="text-align:right"><div class="bm-v ${miss?'bad':'good'}">${bmN(x.received)}</div>${bmPill(x.confirmed?'bm-ok':'bm-wn',x.confirmed?'Imethibitishwa':'Inasubiri')}</div></div>`;
+    }).join(''):'<div class="empty">Hakuna ada kwa kipindi hiki.</div>'}</div>`;
+}
+async function bxAdaGap(){
+  const el=$('bx-adagap'); el.innerHTML='<div class="card"><div class="empty">Inapakia...</div></div>';
+  const r=await adaLoad(); if(r.error){ el.innerHTML=bxErr(r.error); return; }
+  const g=r.data.gaps||[];
+  el.innerHTML=`<div class="bx-panel"><div class="t">Muamala umetoka, ada haijaingia${g.length?bmPill('bm-no',g.length):''}</div>
+    <p class="sec-desc" style="margin:0 0 8px">Gusa mstari kufungua muamala husika.</p>
+    ${g.length?g.map(x=>`<div class="bm-row" onclick="adaOpen('${bmE(x.loan_id)}')"><div><div class="bm-n">${bmE(x.client_name||'—')} · ${bmE(x.agent_name||x.agent_code)}</div><div class="bm-s">${bmE(x.work_date)} · Mkopo ${bmN(x.mkopo)} · Ada ${bmN(x.fee)}</div></div><div class="bm-v bad">-${bmN(x.gap)} ›</div></div>`).join(''):'<div class="empty">Hakuna muamala usio na ada. Kila kitu kimeingia.</div>'}</div>`;
+}
+function adaOpen(id){ ADA_SEL=id; bxShow('adadetail'); }
+async function bxAdaDetail(){
+  const el=$('bx-adadetail');
+  if(!ADA_DATA){ el.innerHTML='<div class="card"><div class="empty">Inapakia...</div></div>'; const r=await adaLoad(); if(r.error){ el.innerHTML=bxErr(r.error); return; } }
+  const x=(ADA_DATA.gaps||[]).find(q=>String(q.loan_id)===String(ADA_SEL));
+  if(!x){ el.innerHTML='<div class="card"><div class="empty">Muamala huu hauko tena kwenye orodha ya ada zisizoingia.</div><button class="btn wide" style="margin-top:10px" onclick="bxShow(\'adagap\')">Rudi kwenye Taarifa</button></div>'; return; }
+  const same=(ADA_DATA.gaps||[]).filter(q=>q.agent_code===x.agent_code&&q.work_date===x.work_date&&String(q.loan_id)!==String(x.loan_id));
+  el.innerHTML=`<div class="card"><h2>MUAMALA ULIO NA ADA ISIYOINGIA</h2>
+    ${bxRow('Mteja',bmE(x.client_name||'—'))}
+    ${bxRow('Wakala',bmE(x.agent_name||x.agent_code)+' ('+bmE(x.agent_code)+')')}
+    ${bxRow('Tarehe ya muamala',bmE(x.work_date))}
+    ${bxRow('Kiasi cha mkopo',bmN(x.mkopo))}
+    ${bxRow('Ada inayotakiwa',bmN(x.fee))}
+    ${bxRow('Ada iliyokabili muamala huu',bmN(x.covered))}
+    ${bxRow('Ada ambayo haijaingia',bmN(x.gap),'bad')}
+    <p class="sec-desc" style="margin-top:8px">Wakala ${bmE(x.agent_name||x.agent_code)} alikabidhi ada ${bmN(x.day_received)} siku hii; ada hugawiwa kwenye mikopo ya siku kwa mpangilio wa muda wa kutolewa.</p>
+  </div>
+  ${same.length?`<div class="bx-panel"><div class="t">Miamala mingine ya wakala huyu siku hiyo</div>${same.map(q=>`<div class="bm-row" onclick="adaOpen('${bmE(q.loan_id)}')"><div><div class="bm-n">${bmE(q.client_name||'—')}</div><div class="bm-s">Ada ${bmN(q.fee)}</div></div><div class="bm-v bad">-${bmN(q.gap)} ›</div></div>`).join('')}</div>`:''}
+  <button class="btn wide" onclick="bxShow('adagap')">Rudi kwenye Taarifa</button>`;
+}
+/* Ruhusa ya Afisa wa Ada (Admin Mkuu tu) */
+async function bmAdaAccess(){
+  const box=$('bmAdaAccess'); if(!box) return;
+  const [a,p,g]=await Promise.all([
+    sb.from('ada_access').select('user_id,region_code'),
+    sb.from('mikopo_profiles').select('id,full_name,email,active').eq('active',true),
+    sb.from('regions').select('code,name').eq('active',true).order('name')
+  ]);
+  if(a.error||p.error||g.error){ box.innerHTML=''; return; }
+  const prof=new Map((p.data||[]).map(x=>[x.id,x])), regs=g.data||[];
+  const has=new Set((a.data||[]).map(x=>x.user_id));
+  const nm=id=>{ const x=prof.get(id)||{}; return x.full_name||x.email||id; };
+  const opts=sel=>'<option value="">Mikoa yote</option>'+regs.map(r=>`<option value="${bmE(r.code)}" ${r.code===sel?'selected':''}>${bmE(r.name)}</option>`).join('');
+  box.innerHTML=`<div class="bx-panel"><div class="t">Maafisa wa Ada</div>
+    <p class="sec-desc" style="margin:0 0 8px">Wanaona ada zilizoingia na miamala ambayo ada yake haijaingia. Hawawezi kubadilisha chochote.</p>
+    ${(a.data||[]).length?(a.data||[]).map(x=>`<div class="bm-ck"><div class="bm-a">${bmE(nm(x.user_id))}</div><div style="display:flex;gap:6px;align-items:center"><select class="bm-sel" onchange="adaAccSet('${bmE(x.user_id)}',this.value)">${opts(x.region_code||'')}</select><button class="bm-alt" style="flex:0 0 auto;padding:6px 10px" onclick="adaAccDel('${bmE(x.user_id)}')">Ondoa</button></div></div>`).join(''):'<div class="empty">Hakuna afisa wa ada bado.</div>'}
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+      <select class="bm-sel" id="adaAccUser" style="flex:1 1 150px"><option value="">Chagua mtu</option>${(p.data||[]).filter(x=>!has.has(x.id)).map(x=>`<option value="${bmE(x.id)}">${bmE(x.full_name||x.email||x.id)}</option>`).join('')}</select>
+      <select class="bm-sel" id="adaAccReg" style="flex:1 1 120px">${opts('')}</select>
+      <button class="btn wide" style="flex:1 1 100%" onclick="adaAccAdd()">Mpe akaunti ya Ada</button></div>
+    <div class="msg" id="adaAccMsg"></div></div>`;
+}
+async function adaAccAdd(){
+  const u=$('adaAccUser').value, rg=$('adaAccReg').value||null, msg=$('adaAccMsg');
+  if(!u){ msg.textContent='Chagua mtu.'; msg.className='msg err'; return; }
+  const r=await sb.from('ada_access').upsert([{user_id:u,region_code:rg}],{onConflict:'user_id'});
+  if(r.error){ msg.textContent='Imeshindwa: '+r.error.message; msg.className='msg err'; return; }
+  bmAdaAccess();
+}
+async function adaAccSet(u,rg){ const r=await sb.from('ada_access').update({region_code:rg||null}).eq('user_id',u); if(r.error) alert('Imeshindwa: '+r.error.message); }
+async function adaAccDel(u){ if(!confirm('Kuondoa akaunti ya Ada kwa mtu huyu?')) return; const r=await sb.from('ada_access').delete().eq('user_id',u); if(r.error){ alert('Imeshindwa: '+r.error.message); return; } bmAdaAccess(); }
 </script>
 <style id="hkBxV2">
 /* ===== HEKIMA — Balance: muonekano mpya (giza, vigae, menyu ya chini). CSS pekee; logic/ids hazijaguswa ===== */
