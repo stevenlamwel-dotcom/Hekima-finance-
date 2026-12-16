@@ -8,7 +8,7 @@
  *  - Maombi yote ya Supabase (login, database, rpc, storage) HAYAGUSWI: hayahifadhiwi kwenye cache kamwe.
  *  - Update inafuta cache za zamani za ganda la app tu; haigusi localStorage, settings, session wala database.
  */
-const VERSION = '2026-12-16.2';
+const VERSION = '2026-12-16.3';
 const CACHE = 'hf-shell-' + VERSION;
 
 const SHELL = [
@@ -32,8 +32,13 @@ const CDN = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    /* addAll ni ya "yote au hakuna": ikishindwa, toleo la zamani linaendelea kufanya kazi bila kuharibika */
-    await cache.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })));
+    /* Kila faili linaombwa na '?v=VERSION' ili mwenyeji/CDN asitoe nakala ya zamani; linahifadhiwa kwa anwani yake ya kawaida.
+       Bado ni "yote au hakuna": faili moja likishindwa, toleo la zamani linaendelea kufanya kazi bila kuharibika */
+    await Promise.all(SHELL.map(async (u) => {
+      const res = await fetch(u + (u.indexOf('?') === -1 ? '?' : '&') + 'v=' + VERSION, { cache: 'reload' });
+      if (!res.ok) throw new Error('shell ' + u + ' ' + res.status);
+      await cache.put(new Request(u), res);
+    }));
     for (const u of CDN) { try { await cache.add(new Request(u, { mode: 'cors', cache: 'reload' })); } catch (e) {} }
   })());
   /* Makusudi HATUITI skipWaiting(): toleo jipya linasubiri mtumiaji abonyeze "Sasisha". */
