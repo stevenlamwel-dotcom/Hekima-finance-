@@ -352,6 +352,24 @@ addEventListener("beforeunload",show)})();</script>
   <div class="modal-card">
     <div class="modal-head"><h3 data-i18n="t_new_loan">New Loan</h3><button class="modal-close" onclick="closeNewLoanForm()">×</button></div>
     <div class="hint" id="newLoanHint"></div>
+    <div class="subheading">Taarifa za mteja — badilisha tu kama zinahitaji</div>
+    <div class="row2">
+      <div class="field"><label>Jina</label><input id="nlJina" type="text"></div>
+      <div class="field"><label>Maarufu</label><input id="nlMaarufu" type="text"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Simu</label><input id="nlSimu" type="tel"></div>
+      <div class="field"><label>Eneo</label><input id="nlEneo" type="text"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Kikundi</label><input id="nlKikundi" type="text"></div>
+      <div class="field"><label>Namba ya ID</label><input id="nlNambaId" type="text"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Mdhamini</label><input id="nlMJina" type="text"></div>
+      <div class="field"><label>Simu ya mdhamini</label><input id="nlMSimu" type="tel"></div>
+    </div>
+    <div class="subheading">Mkopo</div>
     <div class="row2">
       <div class="field"><label data-i18n="t_loan_tzs">Loan (TZS)</label><input id="nlMkopo" type="number" min="0" placeholder="100000" oninput="if(+this.value<0)this.value=0; updateNewLoanComputed()"></div>
       <div class="field"><label data-i18n="t_date_given">Date Given</label><input id="nlDkupewa" type="date" onchange="updateNewLoanComputed()"></div>
@@ -363,6 +381,7 @@ addEventListener("beforeunload",show)})();</script>
       <div><span class="l" data-i18n="t_start_date">Start Date</span><span class="v" id="nlKuanza">—</span></div>
       <div><span class="l" data-i18n="t_due_date">Due Date</span><span class="v" id="nlKamilisha">—</span></div>
     </div>
+    <div class="hint">Muamala unaidhinishwa kwa wakala wa mteja leo. Hesabu ya noti za miamala ifanyike Combine kama kawaida.</div>
     <div class="subheading" data-i18n="t_documents">Client Documents</div>
     <div class="hint" data-i18n="t_documents_hint">Scan/photo of ID, guarantor form, etc. (optional, can add more later)</div>
     <button type="button" class="scan-btn" onclick="openScanner('nlHati')">📷 Scan Document</button>
@@ -1012,7 +1031,9 @@ async function loadDetail(clientId){
     const hasOutstandingBalance = loans.some(l => deniBaki(l) > 0);
     const newLoanButtonHtml = hasOutstandingBalance
       ? `<div class="locked-note" style="margin-bottom:16px;">${t('t_cannot_new_loan')}</div>`
-      : `<div class="locked-note" style="margin-bottom:16px;">Mkopo mpya unaingizwa na kiongozi (Zone/CEO) kupitia sehemu ya "Waliomba Mikopo".</div>`;
+      : ((ME && ME.role === 'admin')
+          ? `<button class="edit-btn" style="margin-bottom:16px;" onclick="openNewLoanForm()">＋ Mpe Mkopo Mpya</button>`
+          : `<div class="locked-note" style="margin-bottom:16px;">Mkopo mpya unaingizwa na kiongozi (Zone/CEO) kupitia sehemu ya "Waliomba Mikopo".</div>`);
 
     area.innerHTML = `
       <button class="back-btn" onclick="loadList()">‹ ${t('t_back_to_list')}</button>
@@ -1040,6 +1061,26 @@ async function loadDetail(clientId){
 }
 
 // ---------- Loan detail (one loan cycle: payments, documents, lock) ----------
+function loanSnapshotHtml(l){
+  const sn = l.client_snapshot;
+  const E = x => (typeof aE==='function') ? aE(x==null?'':x) : String(x==null?'':x).replace(/[&<>"']/g,'');
+  if(!sn || !sn.taarifa){
+    return `<div class="section-title">Taarifa wakati wa mkopo</div><div class="state-msg">Taarifa za mteja za wakati huo hazikuhifadhiwa (mkopo wa kabla ya kipengele hiki).</div>`;
+  }
+  const a = sn.taarifa, m = sn.masharti || {};
+  const cell = (lbl,val)=>`<div class="detail-cell"><div class="detail-lbl">${lbl}</div><div class="detail-val" style="font-size:13px;">${val ? E(val) : '—'}</div></div>`;
+  const when = sn.ameingizwa_saa ? fmtDate(sn.ameingizwa_saa) : '';
+  return `<div class="section-title">Taarifa wakati wa mkopo${when ? ' · '+when : ''}</div>
+    <div class="detail-card">
+      <div class="detail-grid">
+        ${cell('Jina',a.jina)}${cell('Maarufu',a.maarufu)}${cell('Simu',a.simu)}${cell('Eneo',a.eneo)}
+        ${cell('Kikundi',a.kikundi)}${cell('Namba ya ID',a.namba_ya_id)}${cell('Mdhamini',a.mdhamini_jina)}${cell('Simu ya mdhamini',a.mdhamini_simu)}
+        ${cell('Mkopo wakati huo',m.mkopo!=null?tzs(Number(m.mkopo)):'')}${cell('Jumla wakati huo',m.jumla!=null?tzs(Number(m.jumla)):'')}
+      </div>
+      ${sn.ameingizwa_na ? `<div style="font-size:11.5px;color:var(--sub);margin-top:6px;">Ameingizwa na: ${E(sn.ameingizwa_na)}</div>` : ''}
+    </div>`;
+}
+
 async function loadLoanDetail(loanId){
   state.view='loan';
   pushNavState({view:'loan', loanId});
@@ -1085,6 +1126,7 @@ async function loadLoanDetail(loanId){
           ${isAdmin ? `<button class="lock-toggle-btn" onclick="toggleLockOne('${l.id}', ${!l.locked})">${l.locked ? '🔓 '+t('t_unlock') : '🔒 '+t('t_lock')}</button>` : ''}
         </div>
       </div>
+      ${loanSnapshotHtml(l)}
       <div class="section-title">${t('t_documents')}</div>
       <div class="doc-list" id="docListArea"><div class="state-msg">${t('t_loading')}</div></div>
       ${canEdit ? `<button class="doc-upload-btn" onclick="openScanner('loan:${l.id}')">📷 ${t('t_upload_docs')}</button>` : ''}
@@ -1203,9 +1245,14 @@ async function submitEdit(){
 
 // ---------- New Loan (for an existing client — always a "returning" loan, no new-client fee) ----------
 function openNewLoanForm(){
-  document.getElementById('newLoanHint').textContent = CURRENT_DETAIL.jina;
+  const D = CURRENT_DETAIL || {};
+  document.getElementById('newLoanHint').textContent = 'Mteja wa zamani: ' + D.jina;
+  const setv = (id,v)=>{ document.getElementById(id).value = v==null ? '' : v; };
+  setv('nlJina',D.jina); setv('nlMaarufu',D.maarufu); setv('nlSimu',D.simu); setv('nlEneo',D.eneo);
+  setv('nlKikundi',D.kikundi); setv('nlNambaId',D.namba_ya_id); setv('nlMJina',D.mdhamini_jina); setv('nlMSimu',D.mdhamini_simu);
   document.getElementById('nlMkopo').value = '';
-  document.getElementById('nlDkupewa').valueAsDate = new Date();
+  document.getElementById('nlDkupewa').value = new Date().toLocaleDateString('sv-SE');
+  document.getElementById('nlDkupewa').disabled = true;
   NLHATI_SHOTS = [];
   document.getElementById('nlHati-thumbs').innerHTML = '';
   document.getElementById('newLoanMsg').textContent = '';
@@ -1239,38 +1286,33 @@ async function submitNewLoan(){
   const msg = document.getElementById('newLoanMsg');
   msg.className='form-msg'; msg.textContent='';
   const mkopo = Number(document.getElementById('nlMkopo').value || 0);
-  const dKupewaVal = document.getElementById('nlDkupewa').value;
-  if(!mkopo || !dKupewaVal){
+  if(!mkopo || mkopo <= 0){
     msg.className='form-msg err'; msg.textContent=t('t_err_fill_loan');
     return;
   }
+  const v = id => document.getElementById(id).value.trim();
+  if(!v('nlJina')){ msg.className='form-msg err'; msg.textContent='Jina la mteja linahitajika.'; return; }
   document.getElementById('newLoanSubmitBtn').disabled = true;
   try{
-    const riba = mkopo*0.2, jumla = mkopo+riba, rejesho = mkopo/25;
-    const dKupewa = new Date(dKupewaVal + "T00:00:00");
-    const dKuanza = new Date(dKupewa.getTime()+2*DAY);
-    const dKamilisha = new Date(dKuanza.getTime()+60*DAY);
-
-    const { data: newLoan, error } = await sb.from('mikopo_loans').insert({
-      client_id: CURRENT_DETAIL.id, agent_code: CURRENT_DETAIL.agent_code, mteja: 'ZAMANI',
-      mkopo, riba, riba2: 0, jumla, rejesho_lengo: rejesho,
-      d_kupewa: dKupewa.toISOString(), d_kuanza: dKuanza.toISOString(), d_kamilisha: dKamilisha.toISOString()
-    }).select().single();
+    const info = { jina:v('nlJina'), maarufu:v('nlMaarufu'), simu:v('nlSimu'), eneo:v('nlEneo'), kikundi:v('nlKikundi'),
+                   namba_ya_id:v('nlNambaId'), mdhamini_jina:v('nlMJina'), mdhamini_simu:v('nlMSimu') };
+    const { data: loanId, error } = await sb.rpc('ceo_give_loan', { p_client_id: CURRENT_DETAIL.id, p_amount: mkopo, p_info: info });
     if(error) throw error;
-
-    await uploadHatiFiles(newLoan.id, NLHATI_SHOTS.map((s,i)=> new File([s.blob], `scan_${Date.now()}_${i}.jpg`, {type:'image/jpeg'})));
+    let docsOk = true;
+    if(NLHATI_SHOTS.length){
+      docsOk = await uploadHatiViaRpc(loanId, NLHATI_SHOTS.map((s,i)=> new File([s.blob], `scan_${Date.now()}_${i}.jpg`, {type:'image/jpeg'})));
+    }
     NLHATI_SHOTS = [];
-
-    msg.className='form-msg ok'; msg.textContent='✓ '+t('t_loan_saved');
-    setTimeout(()=>{ closeNewLoanForm(); loadDetail(CURRENT_DETAIL.id); }, 700);
+    msg.className='form-msg ok';
+    msg.textContent = docsOk ? '✓ '+t('t_loan_saved') : '✓ Mkopo umeingizwa. Baadhi ya hati hazikupakiwa — ziongeze baadaye.';
+    setTimeout(()=>{ closeNewLoanForm(); loadDetail(CURRENT_DETAIL.id); }, docsOk ? 700 : 1800);
   } catch(err){
-    msg.className='form-msg err'; msg.textContent='Error: '+(err.message||err);
+    msg.className='form-msg err'; msg.textContent='Imeshindwa: '+(err.message||err);
   } finally {
     document.getElementById('newLoanSubmitBtn').disabled = false;
   }
 }
 
-// ---------- Edit an existing loan ----------
 function openEditLoanForm(){
   const l = CURRENT_LOAN;
   document.getElementById('elMteja').value = l.mteja || 'ZAMANI';
