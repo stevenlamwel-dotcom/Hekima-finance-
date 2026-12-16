@@ -389,8 +389,9 @@ async function loadOffice(){
   $('ocAddBox').style.display = ROLE==='super' ? '' : 'none';
   const l=await sb.rpc('office_cash_list',{p_limit:30});
   if(l.error){ $('ocList').innerHTML=''; return; }
-  $('ocList').innerHTML = (l.data||[]).map(e=>`<div class="row" style="align-items:center"><span class="l">${esc(e.entry_date)} · ${esc(OC_CAT[e.category]||e.category)}${e.note?' <span style="opacity:.7">('+esc(e.note)+')</span>':''}</span>
-    <span class="v" style="color:var(${e.kind==='mapato'?'--green':'--red'})">${e.kind==='mapato'?'+':'-'}${fmt(e.amount)}${(ROLE==='super'&&e.manual)?` <a href="#" style="color:var(--red);font-size:11px;margin-left:6px" onclick="ocDel('${e.id}');return false;">futa</a>`:''}</span></div>`).join('');
+  window.__oc=l.data||[];
+  $('ocList').innerHTML = (l.data||[]).map((e,i)=>`<div class="row" style="align-items:center"><span class="l">${esc(e.entry_date)} · ${esc(OC_CAT[e.category]||e.category)}${e.note?' <span style="opacity:.7">('+esc(e.note)+')</span>':''}</span>
+    <span class="v" style="color:var(${e.kind==='mapato'?'--green':'--red'})">${e.kind==='mapato'?'+':'-'}${fmt(e.amount)}${(ROLE==='super'&&e.manual)?` <a href="#" style="color:var(--red);font-size:11px;margin-left:6px" onclick="ocDel('${e.id}');return false;">futa</a> <a href="#" style="color:var(--gold);font-size:11px;margin-left:6px" onclick="ocEdit(${i});return false;">hariri</a>`:''}</span></div>`).join('');
 }
 async function ocAdd(){
   const [kind,cat]=$('ocCat').value.split('|'); const amt=parseFloat($('ocAmt').value)||0;
@@ -398,6 +399,17 @@ async function ocAdd(){
   const r=await sb.rpc('office_cash_add',{p_kind:kind,p_category:cat,p_amount:amt,p_note:$('ocNote').value.trim()||null,p_date:CUR_DATE||null});
   if(r.error){ ocMsg('msg-oc','Imeshindwa: '+r.error.message,false); return; }
   $('ocAmt').value=''; $('ocNote').value=''; ocMsg('msg-oc','Imehifadhiwa ✓',true); loadOffice();
+}
+async function ocEdit(i){
+  const e=(window.__oc||[])[i]; if(!e) return;
+  const a=prompt('Kiasi (TZS):',String(e.amount)); if(a===null) return;
+  const n=Number(String(a).replace(/[^0-9.]/g,'')); if(!isFinite(n)||n<=0){ ocMsg('msg-oc','Kiasi si sahihi.',false); return; }
+  const note=prompt('Maelezo:',e.note||''); if(note===null) return;
+  const d=prompt('Tarehe (YYYY-MM-DD):',e.entry_date); if(d===null) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())){ ocMsg('msg-oc','Tarehe si sahihi.',false); return; }
+  const r=await sb.rpc('ceo_edit_cash_entry',{p_id:e.id,p_amount:n,p_note:note,p_date:d.trim()});
+  if(r.error){ ocMsg('msg-oc','Imeshindwa: '+r.error.message,false); return; }
+  ocMsg('msg-oc','Imehaririwa ✓',true); loadOffice();
 }
 async function ocDel(id){
   if((prompt('Utafuta rekodi hii. Andika FUTA kuthibitisha:')||'').trim().toUpperCase()!=='FUTA') return;
@@ -872,6 +884,7 @@ async function bxAdaTopup(){
 .bm-banner.ok{background:#e3f4ec;border-color:#008454;color:#006b45}
 .bm-banner.no{background:#f9e3e0;border-color:#8a2a22;color:#8a2a22}
 .bm-banner.nd{background:#eef1f6;border-color:#c9d2df;color:#51606c}
+.bm-banner.wn{background:#fbf0d3;border-color:#cc9c24;color:#7a5a0a}
 .bm-ck{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #eef1f6}
 .bm-ck:first-of-type{border-top:0}
 .bm-a{font-size:13px;font-weight:700;color:var(--hk-navy,#001848)}
@@ -893,7 +906,8 @@ const BM={region:null,tab:'ukaguzi',solo:false,names:{},cache:null,hq:null};
 const bmN=n=>fmt(Math.round(Number(n)||0));
 const bmE=s=>esc(String(s==null?'':s));
 const bmPill=(cls,t)=>'<span class="bm-pill '+cls+'">'+bmE(t)+'</span>';
-const bmBal=x=>!x.has_data?bmPill('bm-nd','Hakuna data'):(x.all_ok?bmPill('bm-ok','Imebalance'):bmPill('bm-no','Haijabalance'));
+const bmKosa=x=>x.makosa!=null?x.makosa>0:true;
+const bmBal=x=>!x.has_data?bmPill('bm-nd','Hakuna data'):(x.all_ok?bmPill('bm-ok','Imebalance'):(bmKosa(x)?bmPill('bm-no','Haijabalance'):bmPill('bm-wn','Inasubiri')));
 const bmSt=s=>s==='imefungwa'?bmPill('bm-nd','Imefungwa'):(s==='imewasilishwa'?bmPill('bm-wn','Imewasilishwa'):bmPill('bm-nd','Wazi'));
 const bmCan=()=>ROLE==='super'||ROLE==='balance';
 const bmDT=t=>t?new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
@@ -910,9 +924,9 @@ function bmFixCash(d){
   if(!d||!Array.isArray(d.checks)) return d;
   let changed=false;
   d.checks.forEach(k=>{
-    if(k&&k.key==='cash'&&!k.ok&&Math.abs((Number(k.a)||0)-(Number(k.b)||0))<0.5){ k.ok=true; k.diff=0; changed=true; }
+    if(k&&k.key==='cash'&&!k.ok&&Math.abs((Number(k.a)||0)-(Number(k.b)||0))<0.5){ k.ok=true; k.diff=0; k.hali='sawa'; changed=true; }
   });
-  if(changed){ d.problems=d.checks.filter(k=>!k.ok).length; d.all_ok=(d.problems===0); }
+  if(changed){ d.problems=d.checks.filter(k=>!k.ok).length; d.all_ok=(d.problems===0); d.makosa=d.checks.filter(k=>k.hali==='kosa').length; d.inasubiri=d.checks.filter(k=>k.hali==='inasubiri').length; }
   return d;
 }
 async function bmFixRegions(regs){
@@ -924,6 +938,7 @@ async function bmFixRegions(regs){
       if(r.error||!r.data) return;
       const f=bmFixCash(r.data);
       if(f.all_ok) x.all_ok=true;
+      if(f.makosa!=null){ x.makosa=f.makosa; x.inasubiri=f.inasubiri; }
     }catch(e){}
   }));
 }
@@ -937,7 +952,7 @@ async function bmMikoa(){
   await bmFixRegions(regs);
   regs.forEach(x=>BM.names[x.code]=x.name);
   if(ROLE==='balance' && regs.length===1){ BM.region=regs[0].code; BM.solo=true; bxShow('region',1); return; }
-  const bad=regs.filter(x=>x.has_data&&!x.all_ok).length;
+  const bad=regs.filter(x=>x.has_data&&!x.all_ok&&bmKosa(x)).length, pnd=regs.filter(x=>x.has_data&&!x.all_ok&&!bmKosa(x)).length;
   el.innerHTML=`<div class="bx-grid">
       <div class="bx-mini"><div class="l">Mtaji Safi</div><div class="v good">${bmN(t.safi)}</div></div>
       <div class="bx-mini"><div class="l">Mtaji Chafu</div><div class="v bad">${bmN(t.chafu)}</div></div>
@@ -945,7 +960,7 @@ async function bmMikoa(){
       <div class="bx-mini"><div class="l">Wateja wenye mkopo</div><div class="v">${bmN(t.wateja)}</div></div>
       <div class="bx-mini"><div class="l">Mikopo mibaya</div><div class="v ${t.mibaya?'bad':''}">${bmN(t.mibaya)}</div></div>
     </div>
-    <div class="bx-panel"><div class="t">Mikoa (gusa kufungua Balance ya mkoa)${bad?bmPill('bm-no',bad+' haijabalance'):''}</div>
+    <div class="bx-panel"><div class="t">Mikoa (gusa kufungua Balance ya mkoa)${bad?bmPill('bm-no',bad+' haijabalance'):''}${pnd?bmPill('bm-wn',pnd+' inasubiri'):''}</div>
     ${regs.length?regs.map(x=>{ const m=x.mtaji||{}, c=x.cash||{}; return `<div class="bm-row" onclick="bmOpen('${bmE(x.code)}')"><div><div class="bm-n">${bmE(x.name)}${bmBal(x)}${bmSt(x.status)}${x.ada_problems?bmPill('bm-no','Ada: shida'):''}${x.matumizi_pending?bmPill('bm-wn','Matumizi '+x.matumizi_pending):''}</div><div class="bm-s">Cash ${bmN(c.amount)} · Safi ${bmN(m.safi)} · Chafu ${bmN(m.chafu)} · Mawakala ${bmN(x.agents)} · Wateja ${bmN(m.wateja)}</div></div><div class="bm-v">${bmN(m.jumla)} ›</div></div>`; }).join(''):'<div class="empty">Hakuna mkoa unaoruhusiwa kuona.</div>'}
     </div><div id="bmAccess"></div><div id="bmAdaAccess"></div>`;
   if(ROLE==='super'){ bmAccess(); bmAdaAccess(); }
@@ -968,12 +983,14 @@ async function bmRegion(){
   let bn;
   if(!d.has_data) bn=['nd','HAKUNA DATA YA SIKU HII','Combine bado hajaingiza hesabu za siku hii.'];
   else if(d.all_ok) bn=['ok','✓ IMEBALANCE','Ukaguzi wote 5 umekubali'];
-  else bn=['no','HAIJABALANCE','Ukaguzi '+d.problems+' kati ya 5 una tofauti'];
+  else if(d.makosa===0 && (d.inasubiri||0)>0) bn=['wn','INASUBIRI','Ukaguzi '+d.inasubiri+' kati ya 5 unasubiri kukamilika'];
+  else bn=['no','HAIJABALANCE','Ukaguzi '+(d.makosa!=null?d.makosa:d.problems)+' kati ya 5 una kosa'+((d.inasubiri||0)>0?' · '+d.inasubiri+' unasubiri':'')];
   const stTxt = d.status==='imefungwa' ? ('Siku imefungwa'+(S&&S.closed_at?' · '+bmDT(S.closed_at):' kiotomatiki saa 12 asubuhi'))
               : (d.status==='imewasilishwa' ? 'Combine ameiwasilisha. Inasubiri ukaguzi wa Balance.' : 'Combine bado hajawasilisha.');
   el.innerHTML=`${BM.solo?'':'<button class="bm-back" onclick="bxShow(\'mikoa\')">‹ Mikoa</button>'}
     <div class="bm-banner ${bn[0]}"><div><div class="w">${bn[1]}</div><div class="s">${bmE(nm)} · ${bmE(bn[2])}</div></div><div class="s" style="text-align:right">${bmSt(d.status)}</div></div>
     <p class="sec-desc" style="margin:0 0 10px">${bmE(stTxt)}</p>
+    ${ROLE==='super'?`<button class="bm-alt" style="margin:0 0 10px" onclick="location.href='combine.html?region='+encodeURIComponent('${bmE(BM.region)}')+'&date='+encodeURIComponent('${CUR_DATE}')">Hariri siku kwenye Combine</button>`:''}
     ${d.status==='wazi'&&S&&S.return_note?`<div class="bx-alert">Umerudishwa kwa Combine: ${bmE(S.return_note)}</div>`:''}
     ${d.status==='imefungwa'&&S&&S.close_note?`<div class="bx-alert" style="border-left-color:#cc9c24;background:#fbf6e6;color:#5a4a12">Maelezo ya kufunga: ${bmE(S.close_note)}</div>`:''}
     ${d.matumizi_pending?`<div class="bx-alert" style="border-left-color:#cc9c24;background:#fbf6e6;color:#5a4a12">Matumizi ${d.matumizi_pending} yanasubiri idhini ya CEO. Pesa yake imehesabiwa kwenye cash.</div>`:''}
@@ -992,8 +1009,8 @@ async function bmBody(){
   const box=$('bmBody'); if(!box||!BM.cache) return;
   const {d,S}=BM.cache, c=d.cash||{}, ad=d.ada||{}, tr=ad.transfer;
   if(BM.tab==='ukaguzi'){
-    const hint=k=>{ if(k.key==='cash'&&(!k.ok||c.m1||c.m2||c.m3||c.m4)) return ' · hatua: M1 '+bmN(c.m1)+', M2 '+bmN(c.m2)+', M3 '+bmN(c.m3)+', M4 '+bmN(c.m4); if(k.ok) return ''; if(k.key==='marejesho'&&k.diff>0) return ' (pesa iko mkononi mwa wakala)'; return ''; };
-    const checks=(d.checks||[]).map((k,i)=>`<div class="bm-ck"><div><div class="bm-a">${i+1}. ${bmE(k.label)}</div><div class="bm-s">${bmE(k.a_label)}: ${bmN(k.a)} · ${bmE(k.b_label)}: ${bmN(k.b)}${k.ok?'':' · tofauti '+bmN(k.diff)}${hint(k)}</div></div>${k.ok?bmPill('bm-ok','Imebalance'):bmPill('bm-no','Haijabalance')}</div>`).join('');
+    const hint=k=>{ if(k.key==='cash'&&(!k.ok||c.m1||c.m2||c.m3||c.m4)) return ' · hatua: M1 '+bmN(c.m1)+', M2 '+bmN(c.m2)+', M3 '+bmN(c.m3)+', M4 '+bmN(c.m4); if(k.ok) return ''; if(k.key==='marejesho'&&k.diff>0) return ' (pesa iko mkononi mwa wakala)'; if(k.hali==='inasubiri') return ' (inasubiri kukamilika)'; return ''; };
+    const checks=(d.checks||[]).map((k,i)=>`<div class="bm-ck"><div><div class="bm-a">${i+1}. ${bmE(k.label)}</div><div class="bm-s">${bmE(k.a_label)}: ${bmN(k.a)} · ${bmE(k.b_label)}: ${bmN(k.b)}${k.ok?'':' · tofauti '+bmN(k.diff)}${hint(k)}</div></div>${k.ok?bmPill('bm-ok','Imebalance'):(k.hali==='inasubiri'?bmPill('bm-wn','Inasubiri'):bmPill('bm-no','Kosa'))}</div>`).join('');
     const eq=(l,v,sign)=>`<div class="bm-eq"><span class="m">${l}</span><span>${sign||''}${bmN(v)}</span></div>`;
     const act=(d.status==='imewasilishwa'&&bmCan())?`<div class="bx-panel"><div class="t">Ukaguzi wako</div>
       <textarea id="bmNote" class="bx-in" rows="2" style="width:100%" placeholder="${d.all_ok?'Maelezo (hiari)':'Maelezo ya kila tofauti (lazima ili kufunga siku)'}"></textarea>
@@ -1138,7 +1155,7 @@ async function bmUhamisho(){
   const [r,a,hq]=await Promise.all([sb.from('region_transfers').select('*').gt('amount',0).order('work_date',{ascending:false}).limit(100),
                                    sb.from('ada_transfers').select('region_code,work_date,amount,status'), bmHqFlag(), bmNames()]);
   if(r.error){ el.innerHTML=bxErr(r.error); return; }
-  const rows=r.data||[], adaMap={};
+  const rows=r.data||[], adaMap={}; window.__trRows=rows;
   (a.data||[]).forEach(x=>{ if(x.status!=='imekataliwa') adaMap[x.region_code+'|'+x.work_date]=Number(x.amount); });
   const other=x=>Math.max(Number(x.amount)-(adaMap[x.region_code+'|'+x.work_date]||0),0);
   const njiani=rows.filter(x=>x.status==='inasubiri').reduce((s,x)=>s+other(x),0);
@@ -1152,9 +1169,25 @@ async function bmUhamisho(){
       const diff=x.status==='imepokelewa'&&Number(x.received_amount)!==o;
       const pill=x.status==='imepokelewa'?bmPill(diff?'bm-no':'bm-ok',diff?'Imepokelewa, tofauti':'Imepokelewa'):(x.status==='imekataliwa'?bmPill('bm-no','Imekataliwa'):(o>0?bmPill('bm-wn','Inasubiri'):bmPill('bm-nd','Ni ada tu')));
       const acts=(hq&&x.status==='inasubiri'&&o>0)?`<div class="bm-btns"><button class="btn wide" style="flex:1 1 120px" onclick="bmConfirm('${x.id}',${o})">Thibitisha</button><button class="bm-alt" onclick="bmReject('${x.id}')">Kataa</button></div>`:'';
-      return `<div class="bm-ck" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><div><div class="bm-a">${bmE(BM.names[x.region_code]||x.region_code)} · ${bmE(x.work_date)}</div><div class="bm-s">Punguzo ${bmN(x.amount)}${ada?' (ada '+bmN(ada)+' + nyingine '+bmN(o)+')':''} · ${bmE(BM_METH[x.method]||'Njia haijaandikwa')}${x.reference?' · '+bmE(x.reference):''}${x.hq_note?' · '+bmE(x.hq_note):''}</div></div><div style="text-align:right"><div class="bm-v">${bmN(x.status==='imepokelewa'?x.received_amount:o)}</div>${pill}</div></div>${acts}</div>`;
+      return `<div class="bm-ck" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><div><div class="bm-a">${bmE(BM.names[x.region_code]||x.region_code)} · ${bmE(x.work_date)}</div><div class="bm-s">Punguzo ${bmN(x.amount)}${ada?' (ada '+bmN(ada)+' + nyingine '+bmN(o)+')':''} · ${bmE(BM_METH[x.method]||'Njia haijaandikwa')}${x.reference?' · '+bmE(x.reference):''}${x.hq_note?' · '+bmE(x.hq_note):''}</div></div><div style="text-align:right"><div class="bm-v">${bmN(x.status==='imepokelewa'?x.received_amount:o)}</div>${pill}</div></div>${acts}${ROLE==='super'?`<div class="bm-btns"><button class="bm-alt" onclick="bmEditTr('${x.id}')">Hariri</button></div>`:''}</div>`;
     }).join(''):'<div class="empty">Hakuna uhamisho bado.</div>'}
     </div>`;
+}
+async function bmEditTr(id){
+  const x=(window.__trRows||[]).find(q=>String(q.id)===String(id)); if(!x||ROLE!=='super') return;
+  const a=prompt('Kiasi kilichotumwa (TZS):',String(x.amount)); if(a===null) return;
+  const amt=Number(String(a).replace(/[^0-9.]/g,'')); if(!isFinite(amt)||amt<0){ alert('Kiasi si sahihi'); return; }
+  const cur=x.status==='imepokelewa'?'2':(x.status==='imekataliwa'?'3':'1');
+  const st=prompt('Hali: 1 = inasubiri, 2 = imepokelewa, 3 = imekataliwa',cur); if(st===null) return;
+  const status={'1':'inasubiri','2':'imepokelewa','3':'imekataliwa'}[st.trim()]; if(!status){ alert('Hali si sahihi'); return; }
+  let rec=null;
+  if(status==='imepokelewa'){
+    const rv=prompt('Kiasi kilichopokelewa Makao Makuu (TZS):',String(x.received_amount!=null?x.received_amount:amt)); if(rv===null) return;
+    rec=Number(String(rv).replace(/[^0-9.]/g,'')); if(!isFinite(rec)||rec<0){ alert('Kiasi si sahihi'); return; }
+  }
+  const r=await sb.rpc('ceo_edit_transfer',{p_id:id,p_amount:amt,p_received:rec,p_status:status});
+  if(r.error){ alert('Imeshindwa: '+r.error.message); return; }
+  bmUhamisho();
 }
 async function bmConfirm(id,amount){
   const v=prompt('Kiasi kilichopokelewa Makao Makuu (TZS):',String(amount)); if(v===null) return;
@@ -1380,6 +1413,7 @@ button.bx-mini.alt{background:transparent;color:var(--red);border:.5px solid var
 .bm-banner.ok{background:rgba(34,211,238,.10);border-color:var(--green);color:var(--green);}
 .bm-banner.no{background:rgba(239,83,80,.10);border-color:var(--red);color:#ff8a85;}
 .bm-banner.nd{background:var(--panel);border-color:var(--border);color:var(--sub);}
+.bm-banner.wn{background:rgba(212,167,44,.10);border-color:#cc9c24;color:#e6c35c;}
 .bm-ck{border-top:.5px solid var(--border);}
 .bm-sub{border-bottom:.5px solid var(--border);}
 .bm-sub button{color:var(--sub);}
@@ -1447,6 +1481,7 @@ html[data-theme="light"] .bm-nd{background:#eef1f6;color:#51606c;}
 html[data-theme="light"] .bm-wn{background:#fbf0d3;color:#7a5a0a;}
 html[data-theme="light"] .bm-banner.ok{background:rgba(0,132,84,.08);}
 html[data-theme="light"] .bm-banner.no{background:rgba(198,40,40,.08);color:#b3261e;}
+html[data-theme="light"] .bm-banner.wn{background:#fbf0d3;color:#7a5a0a;}
 html[data-theme="light"] .hk-pay .k,html[data-theme="light"] .bx-kpi .n.gold{color:#7a5a10;}
 html[data-theme="light"] .back-link{color:#7a5a10;}
 html[data-theme="light"] #bxTabs{box-shadow:0 6px 24px rgba(0,24,72,.14);}

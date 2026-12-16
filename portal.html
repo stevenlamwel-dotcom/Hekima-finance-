@@ -379,8 +379,22 @@ addEventListener("beforeunload",show)})();</script>
         </div>
       </div>
       <div id="homeCash" style="display:none;margin-top:12px;">
-        <div style="font-size:10px;color:#d8b460;letter-spacing:1px;">AFYA YA FEDHA · LEO</div>
-        <div id="homeCashVal" style="font-size:22px;font-weight:800;color:#d8b460;">—</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="font-size:10px;color:#d8b460;letter-spacing:1px;">AFYA YA FEDHA · LEO</div>
+          <span id="homeCashChip" style="display:none;font-size:10px;font-weight:700;padding:2px 9px;border-radius:999px;"></span>
+        </div>
+        <div style="display:flex;gap:14px;align-items:stretch;margin-top:2px;">
+          <div>
+            <div style="font-size:11px;color:#b9c6e0;">Cash ofisini</div>
+            <div id="homeCashVal" style="font-size:22px;font-weight:800;color:#d8b460;">—</div>
+          </div>
+          <div style="width:1px;background:#ffffff33;"></div>
+          <div>
+            <div style="font-size:11px;color:#b9c6e0;">Mtaani</div>
+            <div id="homeMtaaniVal" style="font-size:22px;font-weight:800;color:#ffffff;">—</div>
+          </div>
+        </div>
+        <div id="homeSalio" style="display:none;border-top:1px solid #ffffff22;margin-top:8px;padding-top:6px;font-size:11px;color:#b9c6e0;"></div>
       </div>
     </div>
 
@@ -938,7 +952,24 @@ async function loadHomeCash(){
   const {data,error}=await sb.rpc('balance_pool');
   if(error || !data || !data.is_ceo){ cash.style.display='none'; act.style.display='none'; return; }
   cash.style.display='block'; act.style.display='flex';
-  val.textContent='Cash '+Number(data.cash).toLocaleString('en-US');
+  const nf=n=>Number(n||0).toLocaleString('en-US');
+  val.textContent=nf(data.cash);
+  const mv=document.getElementById('homeMtaaniVal'); if(mv) mv.textContent=(data.mtaani==null?'—':nf(data.mtaani));
+  const chip=document.getElementById('homeCashChip');
+  if(chip){
+    const H={imebalance:['Imebalance','#1d5a3a','#bff0d3'], inasubiri:['Inasubiri','#5a4310','#f2d58a'], kosa:['Kosa','#6b2220','#ffc2bd']}[data.leo_hali];
+    if(H){ chip.textContent=H[0]; chip.style.background=H[1]; chip.style.color=H[2]; chip.style.display='inline-block'; }
+    else chip.style.display='none';
+  }
+  const sr=document.getElementById('homeSalio');
+  if(sr){
+    if(data.salio_rasmi!=null){
+      const M=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ago','Sep','Okt','Nov','Des'], p=String(data.salio_rasmi_tarehe||'').split('-');
+      const dt=(p.length===3)?(Number(p[2])+' '+M[Number(p[1])-1]):'';
+      sr.textContent='Salio rasmi: '+nf(data.salio_rasmi)+(dt?' · '+dt:'');
+      sr.style.display='block';
+    }else sr.style.display='none';
+  }
 }
 async function refreshMiamalaItem(){
   try{

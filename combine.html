@@ -312,6 +312,7 @@ addEventListener("beforeunload",show)})();</script>
   <div class="datelabel" id="dateLabel"></div>
 
   <div class="banner" id="banner"></div>
+  <div id="hkCarry" style="margin-bottom:12px;"></div>
 
   <div class="kpis">
     <div class="kpi"><div class="lbl">Mpaka Asubuhi</div><div class="val" id="k-mpaka">0</div></div>
@@ -893,6 +894,7 @@ async function loadDay(){
   if(!START_META.exists) showBanner('START bado haijawekwa. '+(ROLE==='super'?'Fungua sehemu ya START uweke mtaji wa kuanzia.':'Admin Mkuu aiweke kwanza.'),true);
   setStatus('Hakuna mabadiliko.');
   await loadDayStatus();
+  carryLoad();
 }
 
 /* ---------- hali ya siku, kuwasilisha na uhamisho ---------- */
@@ -966,6 +968,13 @@ async function saveDay(){
     setStatus('Haikuhifadhiwa. Pakia siku upya ili uone mabadiliko ya mwenzako.','err'); btn.disabled=false; return;
   }
 
+  if(ROLE==='super' && DAYST!=='wazi'){
+    const lq=await sb.from('combine_counts').select('work_date',{count:'exact',head:true}).eq('region_code',REG).eq('section','usiku').gt('work_date',date);
+    const later=lq.count||0;
+    if(later>0 && !confirm('Unahariri siku ya zamani ('+date+'). Siku '+later+' zinazofuata zitahesabiwa upya. Endelea?')){
+      setStatus('Haikuhifadhiwa.','err'); btn.disabled=false; return;
+    }
+  }
   const cRows=[], aRows=[], mRows=[], newKeys=[];
   COUNT_SECS.forEach(s=>{
     if(s==='ada') return;
@@ -1102,6 +1111,52 @@ async function onRegionChange(){
 function gateMessage(text, retry){
   $('authLoading').innerHTML=esc(text)+(retry?'<br><button class="btn" onclick="location.reload()">Jaribu tena</button>':'');
 }
+/* ---------- Zinaendelea kutoka jana + Tofauti za jana ---------- */
+let CARRY_SEQ=0;
+async function carryLoad(){
+  const box=$('hkCarry'); if(!box||!REG||!CUR_DATE) return;
+  const seq=++CARRY_SEQ, date=CUR_DATE;
+  const r=await sb.rpc('combine_open_diffs',{p_region:REG,p_before:date,p_days:14});
+  if(seq!==CARRY_SEQ) return;
+  if(r.error){ box.innerHTML=''; return; }
+  const d=r.data||{}, carry=d.carry, diffs=d.diffs||[];
+  const cashPrev=sumD(PREV.counts);
+  const srcTxt=PREV.source==='prev'?('Pesa Usiku ya '+PREV.date):(PREV.source==='start'?'START':'');
+  const row=(l,v)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--border);font-size:13px;"><span style="color:var(--sub);">${l}</span><b>${v}</b></div>`;
+  let h=`<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">
+    <div style="font-weight:800;font-size:14px;margin-bottom:4px;">Zinaendelea kutoka jana</div>
+    ${row('Cash ya usiku uliopita'+(srcTxt?' ('+esc(srcTxt)+')':''),fmt(cashPrev))}
+    ${carry?row('Mtaji safi ('+esc(carry.date)+')',fmt(carry.mtaji_safi))+row('Jumla ya mtaji ('+esc(carry.date)+')',fmt(carry.mtaji_jumla)):''}
+  </div>`;
+  if(diffs.length){
+    h+=`<div style="background:rgba(226,100,90,0.13);border:1px solid var(--red);border-radius:12px;padding:10px 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><b style="font-size:14px;">Tofauti za jana</b><span style="background:var(--red);color:#fff;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:800;">${diffs.length}</span></div>
+      ${diffs.map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);">
+        <div style="min-width:0;"><div style="font-size:13px;font-weight:700;">${esc(x.label)} · ${esc(x.date)}</div><div style="font-size:11px;color:var(--sub);">${esc(x.a_label)} ${fmt(x.a)} · ${esc(x.b_label)} ${fmt(x.b)}</div></div>
+        <div style="display:flex;align-items:center;gap:6px;flex:0 0 auto;">
+          <b style="color:${x.hali==='inasubiri'?'#cc9c24':'var(--red)'};font-size:13px;">${(x.hali==='inasubiri'?'Inasubiri ':'')+(Number(x.diff)>0?'+':'')+fmt(x.diff)}</b>
+          <button type="button" style="padding:5px 9px;font-size:12px;" data-i="${i}" onclick="carryOpen(this)">Fungua</button>
+          ${ROLE==='super'?`<button type="button" style="padding:5px 9px;font-size:12px;" data-i="${i}" onclick="carryResolve(this)">Imetatuliwa</button>`:''}
+        </div></div>`).join('')}
+      ${ROLE==='super'?'<div style="font-size:11px;color:var(--sub);margin-top:4px;">Haihitaji sababu; kila badiliko linarekodiwa.</div>':''}
+    </div>`;
+    window.__carryDiffs=diffs;
+  } else { window.__carryDiffs=[]; }
+  box.innerHTML=h;
+}
+function carryOpen(b){
+  const x=(window.__carryDiffs||[])[Number(b.dataset.i)]; if(!x) return;
+  $('hDate').value=x.date; onDateChange();
+}
+async function carryResolve(b){
+  const x=(window.__carryDiffs||[])[Number(b.dataset.i)]; if(!x||ROLE!=='super') return;
+  if(!confirm('Kuweka "'+x.label+'" ya '+x.date+' kuwa imetatuliwa?')) return;
+  b.disabled=true;
+  const r=await sb.rpc('combine_resolve_diff',{p_region:REG,p_date:x.date,p_key:x.key,p_resolved:true});
+  if(r.error){ b.disabled=false; alert('Imeshindwa: '+r.error.message); return; }
+  carryLoad();
+}
+
 async function init(){
   applyTheme(localStorage.getItem('hekima_theme')||'light');
   try{
@@ -1120,7 +1175,8 @@ async function init(){
     REGIONS=rg.data||[];
     if(!REGIONS.length){ gateMessage('Hujapangiwa mkoa wowote. Wasiliana na Admin Mkuu.', false); return; }
     let saved=null; try{ saved=localStorage.getItem('hk_combine_region'); }catch(e){}
-    REG=(REGIONS.find(r=>r.code===saved)||REGIONS[0]).code;
+    const qp=new URLSearchParams(location.search), qReg=qp.get('region'), qDate=qp.get('date');
+    REG=(REGIONS.find(r=>r.code===qReg)||REGIONS.find(r=>r.code===saved)||REGIONS[0]).code;
     const ag=await sb.from('mikopo_agents').select('code,name').eq('region_code',REG).order('name');
     if(ag.error){ gateMessage('Imeshindwa kupakia orodha ya wakala. Jaribu tena.', true); return; }
     AGENTS=ag.data||[];
@@ -1130,7 +1186,7 @@ async function init(){
     $('appContent').style.display='block';
     $('savebar').style.display='flex';
     renderSections(); renderPermShell();
-    $('hDate').value=todayStr();
+    $('hDate').value=/^\d{4}-\d{2}-\d{2}$/.test(qDate||'')?qDate:todayStr();
     await loadDay();
   }catch(e){
     gateMessage('Hitilafu isiyotarajiwa: '+(e.message||e), true);
