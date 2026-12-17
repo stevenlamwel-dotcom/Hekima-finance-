@@ -854,18 +854,57 @@ async function rfSubLoad(){
   if(!RF_CEO && !ME.agent_code) return;
   const box=document.getElementById('rfSubBox'); box.style.display='block';
   if(RF_CEO) return rfCeoLoad(box);
-  const { data, error } = await sb.rpc('refund_mine', { p_date: rfTodayISO() });
-  if(error){ box.innerHTML='<div style="font-size:12px;color:#e2645a;">'+error.message+'</div>'; return; }
-  const m = data || {}; const st = m.status || 'bado'; const locked = st === 'imethibitishwa';
-  const counts = m.counts || {};
-  const stText = { bado:'Bado hujawasilisha noti za leo', 'imewasilishwa':'Imewasilishwa · inasubiri Combine', 'imethibitishwa':'Imethibitishwa ✓ · imefungwa', 'imerudishwa':'Imerudishwa: '+(m.note||'rekebisha na uwasilishe tena') };
-  box.innerHTML = `<div style="font-weight:700;margin-bottom:2px;">Wasilisha noti kwa Combine</div>
-    <div style="font-size:12px;color:var(--sub,#93a7ba);margin-bottom:8px;">${stText[st]||st}${m.expected!=null?' · Malipo ya leo: '+Number(m.expected).toLocaleString('en-US'):''}</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${RF_DEN.map(d=>`<div><div class="lbl">${d.toLocaleString('en-US')}</div><input type="number" min="0" inputmode="numeric" id="rfn-${d}" value="${counts[d]||''}" ${locked?'disabled':''} oninput="rfTotal()"></div>`).join('')}</div>
-    <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:13px;"><span>Jumla ya noti</span><b id="rfTot">0</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;"><div><div class="lbl">Ada (TZS)</div><input type="number" min="0" inputmode="numeric" id="rfAda" placeholder="0" style="width:100%;"></div><div><div class="lbl">Chenji (TZS)</div><input type="number" min="0" inputmode="numeric" id="rfChenji" placeholder="0" style="width:100%;"></div></div>
-    <button class="btn-sub" id="rfBtn" onclick="rfSubmit()" ${locked?'disabled':''}>${locked?'Imefungwa':'Wasilisha kwa Combine'}</button>
-    <div id="rfMsg" style="font-size:12px;margin-top:6px;"></div>`;
-  rfTotal(); rfAdaHint(ME.agent_code, rfTodayISO());
+  return rfLoadSections(box, ME.agent_code, rfTodayISO(), '');
+}
+function rfStatusText(st,note){
+  if(!st) return 'Bado hujawasilisha';
+  if(st==='inasubiri') return 'Imewasilishwa · inasubiri Combine';
+  if(st==='imethibitishwa') return 'Imethibitishwa ✓ · imefungwa';
+  if(st==='imerudishwa') return 'Imerudishwa: '+(note||'rekebisha na uwasilishe tena');
+  return st;
+}
+function rfChip(st,note){
+  const col = st==='imethibitishwa' ? ['rgba(0,132,84,0.16)','#008454'] : st==='imerudishwa' ? ['rgba(226,100,90,0.16)','#e2645a'] : st==='inasubiri' ? ['rgba(212,167,44,0.18)','#c99a24'] : ['rgba(147,167,186,0.16)','var(--sub,#93a7ba)'];
+  const lbl = st==='imethibitishwa' ? 'Imethibitishwa' : st==='imerudishwa' ? 'Imerudishwa' : st==='inasubiri' ? 'Inasubiri Combine' : 'Bado';
+  return `<span style="font-size:11px;background:${col[0]};color:${col[1]};border-radius:999px;padding:2px 9px;">${lbl}</span>`;
+}
+function rfCards(D){
+  const m=D.marejesho, c=D.chenji_s, a=D.ada_s, counts=D.counts||{};
+  const mConf=!!m&&m.status==='imethibitishwa', cConf=!!c&&c.status==='imethibitishwa', aConf=!!a&&a.status==='imethibitishwa';
+  const parts=[['',m],['Chenji: ',c]].filter(p=>p[1]);
+  const rej=parts.find(p=>p[1].status==='imerudishwa');
+  let mst=null, mnote='';
+  if(rej){ mst='imerudishwa'; mnote=rej[0]+(rej[1].note||''); }
+  else if(parts.some(p=>p[1].status==='inasubiri')) mst='inasubiri';
+  else if(parts.length) mst='imethibitishwa';
+  const mLocked = mConf && cConf;
+  const card='border:1px solid var(--border,#14406c);border-radius:12px;padding:10px 12px;margin-bottom:10px;';
+  const stLine=(st,note,extra)=>`<div style="font-size:12px;color:${st==='imerudishwa'?'#e2645a':'var(--sub,#93a7ba)'};margin-bottom:8px;">${rfEsc(rfStatusText(st,note))}${extra||''}</div>`;
+  return `
+  <div style="${card}">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><b>1 · Marejesho</b>${rfChip(mst)}</div>
+    ${stLine(mst,mnote,D.expected!=null?' · Malipo ya leo: '+Number(D.expected).toLocaleString('en-US'):'')}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${RF_DEN.map(d=>`<div><div class="lbl">${d.toLocaleString('en-US')}</div><input type="number" min="0" inputmode="numeric" id="rfn-${d}" value="${counts[d]||''}" ${mConf?'disabled':''} oninput="rfTotal()"></div>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:13px;"><span>Jumla ya noti</span><b id="rfTot">0</b></div>
+    <div style="margin-top:10px;"><div class="lbl">Chenji (TZS)</div><input type="number" min="0" inputmode="numeric" id="rfChenji" placeholder="0" value="${D.chenji?D.chenji:''}" ${cConf?'disabled':''} style="width:100%;"></div>
+    <button class="btn-sub" id="rfBtnM" onclick="rfSubmitM()" ${mLocked?'disabled':''}>${mLocked?'Imefungwa':'Wasilisha Marejesho'}</button>
+    <div id="rfMsgM" style="font-size:12px;margin-top:6px;"></div>
+  </div>
+  <div style="${card}">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><b>2 · Ada</b>${rfChip(a?a.status:null)}</div>
+    ${stLine(a?a.status:null,a?a.note:'')}
+    <div><div class="lbl">Ada (TZS)</div><input type="number" min="0" inputmode="numeric" id="rfAda" placeholder="0" value="${D.ada?D.ada:''}" ${aConf?'disabled':''} style="width:100%;"></div>
+    <button class="btn-sub" id="rfBtnA" onclick="rfSubmitA()" ${aConf?'disabled':''}>${aConf?'Imefungwa':'Wasilisha Ada'}</button>
+    <div id="rfMsgA" style="font-size:12px;margin-top:6px;"></div>
+  </div>`;
+}
+async function rfLoadSections(box, agent, date, head){
+  const seq=++RF_SEQ;
+  const r=await sb.rpc('refund_sections',{p_agent:agent,p_date:date});
+  if(seq!==RF_SEQ) return;
+  if(r.error){ box.innerHTML=head+'<div style="font-size:12px;color:#e2645a;">'+rfEsc(r.error.message)+'</div>'; return; }
+  box.innerHTML=head+rfCards(r.data||{});
+  rfTotal(); rfAdaHint(agent,date);
 }
 function rfTotal(){
   let t=0; RF_DEN.forEach(d=>{ const v=parseInt((document.getElementById('rfn-'+d)||{}).value,10)||0; t+=d*v; const s=document.getElementById('rfs-'+d); if(s) s.textContent=(d*v).toLocaleString('en-US'); });
@@ -875,28 +914,14 @@ let RF_CEO=null, RF_SEQ=0;
 function rfDar(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Dar_es_Salaam'}); }
 function rfEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'); }
 async function rfCeoLoad(box){
-  const seq=++RF_SEQ, C=RF_CEO;
+  const C=RF_CEO;
   if(!C.agents){ const a=await sb.from('mikopo_agents').select('code,name').order('name'); if(a.error){ box.textContent=a.error.message; return; } C.agents=a.data||[]; }
   const head=`<div style="font-weight:700;margin-bottom:6px;">CEO: Kabidhi kwa Combine kwa niaba ya wakala</div>
    <select onchange="RF_CEO.agent=this.value;rfSubLoad()" style="width:100%;padding:8px;margin-bottom:6px;"><option value="">— Chagua wakala —</option>${C.agents.map(a=>`<option value="${rfEsc(a.code)}" ${a.code===C.agent?'selected':''}>${rfEsc(a.name)}</option>`).join('')}</select>
    <input type="date" value="${C.date}" max="${rfDar()}" onchange="RF_CEO.date=this.value||rfDar();rfSubLoad()" style="width:100%;padding:8px;margin-bottom:8px;">`;
   box.innerHTML=head;
   if(!C.agent) return;
-  const [e,h]=await Promise.all([
-    sb.from('combine_agent_entries').select('*').eq('work_date',C.date).eq('section','mawakala').eq('agent_code',C.agent).maybeSingle(),
-    sb.rpc('combine_handover_list',{p_date:C.date})]);
-  if(seq!==RF_SEQ) return;
-  if(e.error||h.error){ box.innerHTML=head+rfEsc((e.error||h.error).message); return; }
-  const x=e.data||{}, H=(h.data||[]).find(z=>z.agent_code===C.agent)||{};
-  const ok=s=>!!H[s] && H[s].status==='imethibitishwa';
-  const st=s=>H[s]?H[s].status:'haijawasilishwa';
-  const inp=(id,label,val,off)=>`<div><div class="lbl">${label}</div><input type="number" min="0" inputmode="numeric" id="${id}" value="${val||''}" ${off?'disabled':''} oninput="rfTotal()"></div>`;
-  box.innerHTML=head+`<div style="font-size:12px;margin-bottom:8px;">Marejesho: ${st('marejesho')} · Ada: ${st('ada')} · Chenji: ${st('chenji')}</div>
-   <table><tr><th>Noti</th><th>Idadi</th><th>Kiasi</th></tr>${RF_DEN.map(d=>`<tr><td>${d.toLocaleString('en-US')}</td><td><input type="number" min="0" inputmode="numeric" id="rfn-${d}" value="${x['d'+d]||''}" ${ok('marejesho')?'disabled':''} oninput="rfTotal()"></td><td id="rfs-${d}">0</td></tr>`).join('')}</table>
-   <div style="display:flex;justify-content:space-between;margin-top:10px;"><span>Jumla ya noti</span><b id="rfTot">0</b></div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">${inp('rfAda','Ada (TZS)',x.ada,ok('ada'))}${inp('rfChenji','Chenji (TZS)',x.chenji,ok('chenji'))}</div>
-   <button class="btn-sub" id="rfBtn" onclick="rfSubmit()">Wasilisha kwa Combine</button><div id="rfMsg" style="font-size:12px;margin-top:6px;"></div>`;
-  rfTotal(); rfAdaHint(C.agent, C.date);
+  return rfLoadSections(box, C.agent, C.date, head);
 }
 async function rfAdaHint(agent,date){
   const el=document.getElementById('rfAda'); if(!el||!agent) return;
@@ -908,19 +933,30 @@ async function rfAdaHint(agent,date){
   h.textContent='Ada inayotarajiwa: Wapya '+n+' × 6,000 + Wazamani '+z+' × 5,000 = '+tot.toLocaleString('en-US');
   if(!el.disabled && !Number(el.value)) el.value=tot||'';
 }
-async function rfSubmit(){
-  const counts={}; RF_DEN.forEach(d=>{ const v=parseInt(document.getElementById('rfn-'+d).value,10)||0; if(v>0) counts[d]=v; });
-  const msg=document.getElementById('rfMsg');
-  const agent = RF_CEO ? RF_CEO.agent : ME.agent_code, date = RF_CEO ? RF_CEO.date : rfTodayISO();
-  if(!Object.keys(counts).length && !(RF_CEO && document.getElementById('rfn-10000').disabled)){ msg.style.color='#e2645a'; msg.textContent='Andika noti angalau moja.'; return; }
-  const btn=document.getElementById('rfBtn'); btn.disabled=true;
-  const adaV=parseFloat((document.getElementById('rfAda')||{}).value)||0;
+function rfCtx(){ return RF_CEO ? {agent:RF_CEO.agent, date:RF_CEO.date} : {agent:ME.agent_code, date:rfTodayISO()}; }
+function rfFlash(id,ok,text){ const el=document.getElementById(id); if(!el) return; el.style.color=ok?'#008454':'#e2645a'; el.textContent=text; }
+async function rfSubmitM(){
+  const c=rfCtx(), counts={};
+  RF_DEN.forEach(d=>{ const v=parseInt(document.getElementById('rfn-'+d).value,10)||0; if(v>0) counts[d]=v; });
+  const locked=document.getElementById('rfn-10000').disabled;
+  if(!Object.keys(counts).length && !locked){ rfFlash('rfMsgM',false,'Andika noti angalau moja.'); return; }
+  const btn=document.getElementById('rfBtnM'); btn.disabled=true;
   const chenjiV=parseFloat((document.getElementById('rfChenji')||{}).value)||0;
-  if(RF_CEO && !confirm('Unawasilisha kwa niaba ya '+agent+', tarehe '+date+'. Endelea?')){ btn.disabled=false; return; }
-  const { data, error } = await sb.rpc('refund_submit', { p_agent: agent, p_date: date, p_counts: counts, p_ada: adaV, p_chenji: chenjiV });
+  if(RF_CEO && !confirm('Unawasilisha Marejesho kwa niaba ya '+c.agent+', tarehe '+c.date+'. Endelea?')){ btn.disabled=false; return; }
+  const { error } = await sb.rpc('refund_submit_marejesho', { p_agent:c.agent, p_date:c.date, p_counts:counts, p_chenji:chenjiV });
   btn.disabled=false;
-  if(error){ msg.style.color='#e2645a'; msg.textContent='Imeshindwa: '+error.message; return; }
-  msg.style.color='#008454'; msg.textContent='Imewasilishwa ✓'; await rfSubLoad();
+  if(error){ rfFlash('rfMsgM',false,'Imeshindwa: '+error.message); return; }
+  await rfSubLoad(); rfFlash('rfMsgM',true,'Marejesho yamewasilishwa ✓');
+}
+async function rfSubmitA(){
+  const c=rfCtx();
+  const adaV=parseFloat((document.getElementById('rfAda')||{}).value)||0;
+  const btn=document.getElementById('rfBtnA'); btn.disabled=true;
+  if(RF_CEO && !confirm('Unawasilisha Ada kwa niaba ya '+c.agent+', tarehe '+c.date+'. Endelea?')){ btn.disabled=false; return; }
+  const { error } = await sb.rpc('refund_submit_ada', { p_agent:c.agent, p_date:c.date, p_ada:adaV });
+  btn.disabled=false;
+  if(error){ rfFlash('rfMsgA',false,'Imeshindwa: '+error.message); return; }
+  await rfSubLoad(); rfFlash('rfMsgA',true,adaV>0?'Ada imewasilishwa ✓':'Ada imeondolewa ✓');
 }
 setTimeout(()=>{ try{ rfSubLoad(); }catch(e){} }, 1200);
 

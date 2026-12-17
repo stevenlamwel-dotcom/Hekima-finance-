@@ -1406,13 +1406,16 @@ var HANDOVER=[];
 const HO_T={marejesho:'Marejesho',ada:'Ada',chenji:'Chenji'};
 const hoNf=n=>Number(n||0).toLocaleString('en-US');
 function hoChip(st){ return st==='imethibitishwa'?'<span class="chip ok">Imethibitishwa</span>':(st==='imerudishwa'?'<span class="chip bad">Imerudishwa</span>':'<span class="chip w">Inasubiri</span>'); }
-function handoverPanel(sec){ return '<div class="ho-list" id="ho-'+sec+'"><div class="empty">Inapakia...</div></div>'; }
+function handoverPanel(sec){ return '<div class="sec-desc" id="hoc-'+sec+'" style="margin:0 0 6px"></div><div class="ho-list" id="ho-'+sec+'"><div class="empty">Inapakia...</div></div>'; }
 function renderHandover(){
   ['marejesho','ada','chenji'].forEach(sec=>{
     document.querySelectorAll('[id^="hos-'+sec+'-"]').forEach(e=>{ e.className='xdot'; });
     (HANDOVER||[]).forEach(h=>{ const x=h[sec]; if(!x) return; const e=document.getElementById('hos-'+sec+'-'+h.agent_code); if(e) e.className='xdot '+(x.status==='imethibitishwa'?'ok':(x.status==='imerudishwa'?'bad':'w')); });
     const box=document.getElementById('ho-'+sec); if(!box) return;
     const rows=(HANDOVER||[]).filter(h=>h[sec] && inReg(h.agent_code));
+    const cEl=document.getElementById('hoc-'+sec);
+    if(cEl){ const n=rows.length, ok=rows.filter(h=>h[sec].status==='imethibitishwa').length, w=rows.filter(h=>h[sec].status==='inasubiri').length, bd=rows.filter(h=>h[sec].status==='imerudishwa').length;
+      cEl.textContent=n?(ok+' kati ya '+n+' zimethibitishwa'+(w?' · '+w+' zinasubiri':'')+(bd?' · '+bd+' zimerudishwa':'')):''; }
     box.innerHTML=rows.length?rows.map(h=>{
       const x=h[sec], amt=sec==='marejesho'?x.total:x.amount;
       return '<div class="ho-item" onclick="hoOpen(\''+esc(h.agent_code)+'\',\''+sec+'\')"><span><b>'+esc(h.agent_name||h.agent_code)+'</b> <span class="code">('+esc(h.agent_code)+')</span><small>'+HO_T[sec]+' · '+hoNf(amt)+'</small></span>'+hoChip(x.status)+'</div>';
