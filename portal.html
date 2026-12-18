@@ -953,7 +953,13 @@ async function loadHomeCash(){
   if(error || !data || !data.is_ceo){ cash.style.display='none'; act.style.display='none'; return; }
   cash.style.display='block'; act.style.display='flex';
   const nf=n=>Number(n||0).toLocaleString('en-US');
-  val.textContent=nf(data.cash);
+  // Cash ofisini = salio la cash halisi la mikoa yote (Pesa Usiku ya mwisho), sawa na "Jumla ya mikoa" kwenye Balance > Cash.
+  let cashTotal=data.cash;
+  try{
+    const ov=await sb.rpc('balance_cash_overview',{p_date:new Date().toLocaleDateString('sv-SE')});
+    if(!ov.error && ov.data && ov.data.regions_total!=null) cashTotal=ov.data.regions_total;
+  }catch(e){}
+  val.textContent=nf(cashTotal);
   const mv=document.getElementById('homeMtaaniVal'); if(mv) mv.textContent=(data.mtaani==null?'—':nf(data.mtaani));
   const chip=document.getElementById('homeCashChip');
   if(chip){

@@ -823,41 +823,80 @@ async function loanDisburse(id){
 
 <script>
 /* ---- Tab ya Ada za Mikopo: ada ndiyo inayolipa matumizi yote ya ofisi na mishahara ---- */
+/* ---- Ada: muonekano mpya (data ni ile ile; hakuna mabadiliko ya hifadhidata) ---- */
+let ADA_SUM=null, ADA_YR='';
+const AD_MS=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ago','Sep','Okt','Nov','Des'];
+const AD_MF=['Januari','Februari','Machi','Aprili','Mei','Juni','Julai','Agosti','Septemba','Oktoba','Novemba','Desemba'];
+const adaFmtD=s=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||'')); return m?`${+m[3]} ${AD_MS[+m[2]-1]} ${m[1]}`:String(s||''); };
+const adaMonthName=s=>{ const m=/^(\d{4})-(\d{2})/.exec(String(s||'')); return m?`${AD_MF[+m[2]-1]} ${m[1]}`:String(s||''); };
+async function adaDayTotal(dt, fallback){
+  try{
+    const q=await sb.from('combine_counts').select('d10000,d5000,d2000,d1000,d500,d200,d100,d50').eq('section','ada').eq('work_date',dt);
+    if(!q.error && q.data){ const t=q.data.reduce((s,c)=>s+[10000,5000,2000,1000,500,200,100,50].reduce((u,k)=>u+(Number(c['d'+k])||0)*k,0),0); return t>0?t:fallback; }
+  }catch(e){}
+  return fallback;
+}
+function adaMonthsHtml(){
+  const all=(ADA_SUM&&ADA_SUM.months)||[];
+  const yrs=[...new Set(all.map(m=>String(m.month||'').slice(0,4)).filter(Boolean))].sort().reverse();
+  if(!ADA_YR || !yrs.includes(ADA_YR)) ADA_YR=yrs[0]||'';
+  const ms=all.filter(m=>String(m.month||'').slice(0,4)===ADA_YR);
+  let tot=0;
+  const rows=ms.map(m=>{
+    const net=(Number(m.ada)||0)-(Number(m.matumizi)||0)-(Number(m.mishahara)||0); tot+=net;
+    return `<div class="row"><span class="l">${bxEsc(adaMonthName(m.month))}<div class="sec-desc" style="margin:2px 0 0">Ada ${bxN(m.ada)} · Matumizi ${bxN(m.matumizi)} · Mishahara ${bxN(m.mishahara)}</div></span><span class="v ${net<0?'bad':'good'}">${bxN(net)}</span></div>`;
+  }).join('');
+  const sel=`<select class="bx-sel ad-sel" aria-label="Mwaka" onchange="bxAdaYear(this.value)">${yrs.map(y=>`<option value="${y}" ${y===ADA_YR?'selected':''}>${y}</option>`).join('')}</select>`;
+  return `<div class="ad-h"><b>Mwezi kwa mwezi</b>${yrs.length?sel:''}</div>${rows?rows+`<div class="row"><span class="l"><b>Jumla ya ${bxEsc(ADA_YR)}</b><div class="sec-desc" style="margin:2px 0 0">Ada − Matumizi − Mishahara</div></span><span class="v ${tot<0?'bad':'good'}">${bxN(tot)}</span></div>`:'<div class="empty">Hakuna rekodi bado.</div>'}`;
+}
+function bxAdaYear(y){ ADA_YR=y; const h=$('adaMonths'); if(h) h.innerHTML=adaMonthsHtml(); }
 async function bxAda(){
   const el=$('bx-ada');
   el.innerHTML='<div class="card"><div class="empty">Inapakia...</div></div>';
-  const r=await sb.rpc('balance_ada_summary');
+  const [r,gp]=await Promise.all([sb.rpc('balance_ada_summary'), adaLoad().catch(()=>({error:true}))]);
   if(r.error){ el.innerHTML=bxErr(r.error); return; }
-  const d=r.data||{};
-  const pool=Number(d.pool)||0, pend=Number(d.pending_payroll)||0;
+  const d=r.data||{}; ADA_SUM=d;
+  const pool=Number(d.pool)||0, pend=Number(d.pending_payroll)||0, top=Number(d.topups)||0;
   const short=Math.max(0,pend-pool);
-  const months=(d.months||[]).map(m=>{
-    const net=(Number(m.ada)||0)-(Number(m.matumizi)||0)-(Number(m.mishahara)||0);
-    return `<div class="row"><span class="l">${bxEsc(m.month)}<div class="sec-desc" style="margin:2px 0 0">Ada ${bxN(m.ada)} · Matumizi ${bxN(m.matumizi)} · Mishahara ${bxN(m.mishahara)}</div></span><span class="v ${net<0?'bad':'good'}">${bxN(net)}</span></div>`;
-  }).join('') || '<div class="empty">Hakuna rekodi bado.</div>';
-  const recent=(d.recent||[]).map(x=>`<div class="row"><span class="l">${bxEsc(String(x.date||'').slice(0,10))}${x.manual?' · Nyongeza ya CEO':''}</span><span class="v">${bxN(x.amount)}</span></div>`).join('') || '<div class="empty">Hakuna ada iliyoingia bado.</div>';
-  el.innerHTML = `<div class="card"><h2>ADA ZA MIKOPO</h2>
-    ${bxRow('Ada zilizoingia tangu kampuni ianze',bxN(d.ada_in))}
-    ${bxRow('Matumizi ya ofisi yaliyolipwa',bxN(d.matumizi))}
-    ${bxRow('Mishahara iliyolipwa',bxN(d.mishahara))}
-    ${bxRow('Baki ya ada',bxN(pool), pool<0?'bad':'good')}
-    <p class="sec-desc" style="margin-top:6px">Matumizi yote ya ofisi na mishahara hulipwa kutoka kwenye ada. Ada isipotosha, malipo hayaruhusiwi mpaka CEO aweke pesa za matumizi.</p>
+  const fo=(gp&&!gp.error&&gp.data)?gp.data:null;
+  const dt=CUR_DATE||todayStr();
+  const recentAll=d.recent||[];
+  const fromRecent=recentAll.filter(x=>String(x.date||'').slice(0,10)===dt && !x.manual).reduce((s,x)=>s+(Number(x.amount)||0),0);
+  const dayTot=await adaDayTotal(dt, fromRecent);
+  const isToday=dt===todayStr();
+  const recent=recentAll.map(x=>`<div class="row"><span class="l">${bxEsc(adaFmtD(x.date))}<div class="sec-desc" style="margin:2px 0 0">${bxEsc(x.manual?(x.note||'Nyongeza ya CEO'):(x.note||'Ada ya Combine'))}</div></span><span class="v">${bxN(x.amount)}${x.manual?'<div>'+bmPill('bm-nd','Si ada')+'</div>':''}</span></div>`).join('') || '<div class="empty">Hakuna ada iliyoingia bado.</div>';
+  const gapN=fo?Number(fo.gap_count)||0:0, gapT=fo?Number(fo.gap_total)||0:0;
+  el.innerHTML = `<div class="ad-hero">
+    <div class="ad-hr"><span class="ad-l">Baki ya ada</span><span class="ad-pill ${pool<0?'no':'ok'}">${pool<0?'Malipo yamezuiwa':'Inatosha'}</span></div>
+    <div class="ad-big ${pool<0?'neg':''}">${bxN(pool)}</div>
+    <div class="ad-eq">Ada ${bxN(d.ada_in)}${top>0?' + Nyongeza ya CEO '+bxN(top):''} − Matumizi ${bxN(d.matumizi)} − Mishahara ${bxN(d.mishahara)}</div>
+    <p class="ad-note">${pool<0?`Ongeza angalau ${bxN(Math.ceil(-pool))} ili baki ifike 0. `:''}Matumizi yote ya ofisi na mishahara hulipwa kutoka kwenye ada. Ada isipotosha, malipo hayaruhusiwi mpaka CEO aweke pesa za matumizi.</p>
   </div>
+  <div class="bx-grid">
+    <div class="bx-mini"><div class="l">Ada zote</div><div class="v">${bxN(d.ada_in)}</div><div class="ad-s">tangu kampuni ianze</div></div>
+    <div class="bx-mini"><div class="l">${isToday?'Ada za leo':'Ada za siku'}</div><div class="v">${bxN(dayTot)}</div><div class="ad-s">${bxEsc(adaFmtD(dt))}</div></div>
+    <div class="bx-mini"><div class="l">Matumizi yote</div><div class="v">${bxN(d.matumizi)}</div><div class="ad-s">ya ofisi yaliyolipwa</div></div>
+    <div class="bx-mini"><div class="l">Mishahara</div><div class="v">${bxN(d.mishahara)}</div><div class="ad-s">iliyolipwa</div></div>
+  </div>
+  ${fo?`<button class="ad-exp" onclick="bxShow('adagap')"><span><span class="ad-l2">Ada zinazotarajiwa</span><span class="ad-v ${gapT>0?'bad':''}">${bxN(gapT)}</span><span class="ad-s">${gapN>0?'Miamala '+bmN(gapN)+' ina ada isiyoingia kikamilifu':'Hakuna ada inayosubiriwa'}</span></span><span class="go">Ona zote ›</span></button>`:''}
   ${pend>0?`<div class="card"><h2>MISHAHARA INAYOSUBIRI KULIPWA</h2>
     ${bxRow('Mishahara iliyoidhinishwa',bxN(pend))}
     ${bxRow('Baki ya ada',bxN(pool), pool<0?'bad':'good')}
     ${short>0?`<p class="sec-desc" style="margin-top:6px;color:#e2645a">Ada haitoshi. Ongeza angalau ${bxN(short)} ili mishahara ilipwe.</p>`:'<p class="sec-desc" style="margin-top:6px">Ada inatosha kulipa mishahara hii.</p>'}
   </div>`:''}
-  <div class="card"><h2>WEKA PESA ZA MATUMIZI</h2>
+  <div class="card"><div class="ad-h"><b>Weka pesa za matumizi</b></div>
     ${d.is_ceo?`<p class="sec-desc">Ada ikiwa haitoshi, CEO anaweza kuweka pesa za matumizi hapa. Zinaongeza baki ya ada.</p>
     <div style="display:flex;gap:6px;margin-top:8px;align-items:center;">
-      <input id="adaAmt" type="number" min="1" inputmode="numeric" placeholder="Kiasi" value="${short>0?Math.ceil(short):''}" class="bx-in" style="margin:0;flex:1">
-      <button class="bx-mini" style="margin:0" onclick="bxAdaTopup()">Weka</button></div>
-    <input id="adaNote" type="text" placeholder="Maelezo (hiari)" class="bx-in" style="margin-top:6px">
+      <input id="adaAmt" type="number" min="1" inputmode="numeric" placeholder="Kiasi" aria-label="Kiasi" value="${short>0?Math.ceil(short):''}" class="bx-in" style="margin:0;flex:1">
+      <button class="bx-mini" style="margin:0;min-height:44px" onclick="bxAdaTopup()">Weka</button></div>
+    <input id="adaNote" type="text" placeholder="Maelezo (hiari)" aria-label="Maelezo" class="bx-in" style="margin-top:6px">
     <div class="msg" id="msg-ada"></div>`:'<p class="sec-desc">Ni CEO pekee anayeweza kuweka pesa za matumizi.</p>'}
   </div>
-  <div class="card"><h2>MWEZI KWA MWEZI</h2>${months}</div>
-  <div class="card"><h2>ADA ZILIZOINGIA KARIBUNI</h2>${recent}</div>`;
+  <div class="card"><div class="ad-h"><b>Ada zilizoingia</b><button class="ad-lnk" onclick="bxShow('adain')">Kwa wakala ›</button></div>
+    <div class="row"><span class="l">${bxEsc(adaFmtD(dt))}<div class="sec-desc" style="margin:2px 0 0">${dayTot>0?'Ada ya siku iliyochaguliwa':'Hakuna ada iliyoingia siku hii'}</div></span><span class="v">${bxN(dayTot)}</span></div>
+    <div class="ad-sub">Karibuni</div>${recent}
+  </div>
+  <div class="card" id="adaMonths">${adaMonthsHtml()}</div>`;
 }
 async function bxAdaTopup(){
   const amt=parseFloat(document.getElementById('adaAmt').value)||0;
@@ -1487,6 +1526,30 @@ html[data-theme="light"] .back-link{color:#7a5a10;}
 html[data-theme="light"] #bxTabs{box-shadow:0 6px 24px rgba(0,24,72,.14);}
 html[data-theme="light"] a[style*="color:var(--cyan)"],html[data-theme="light"] [style^="color:var(--gold)"],html[data-theme="light"] [style*=";color:var(--gold)"]{color:#7a5a10!important;}
 html[data-theme="light"] .refresh-btn,html[data-theme="light"] .print-btn{color:#7a5a10;}
+</style>
+<style id="hkAdaV3">
+/* ===== Ada: muonekano mpya (CSS pekee) ===== */
+.ad-hero{background:#0b2a5b;color:#fff;border-radius:14px;padding:14px;margin-bottom:8px}
+.ad-hr{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ad-l{font-size:12px;color:#c8d3ea}
+.ad-big{font-size:30px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ad-big.neg{color:#ffb4ab}
+.ad-eq{font-size:12px;color:#c8d3ea;margin-top:4px;line-height:1.45}
+.ad-note{font-size:12px;color:#fff;margin:8px 0 0;line-height:1.5}
+.ad-pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.ad-pill.ok{background:#e3f4ea;color:#0a6b3a}.ad-pill.no{background:#fbe5e6;color:#9b1c24}
+.ad-s{display:block;font-size:11.5px;color:var(--sub);margin-top:2px}
+.ad-exp{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--text);background:var(--panel);border:1.5px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer;min-height:44px}
+.ad-l2{display:block;font-size:12px;color:var(--sub)}
+.ad-v{display:block;font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.ad-v.bad{color:var(--red)}
+.ad-exp .go{font-weight:700;white-space:nowrap;color:var(--gold)}
+.ad-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.ad-h b{font-size:13.5px;font-weight:700}
+.ad-sel{min-height:44px;padding:0 10px;font:inherit;font-size:13px}
+.ad-lnk{background:none;border:0;color:var(--gold);font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;padding:0 4px}
+.ad-sub{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}
+html[data-theme="light"] .ad-lnk,html[data-theme="light"] .ad-exp .go{color:#7a5a10}
 </style>
 <script>
 /* Navigation: sehemu za ndani = kiwango kimoja cha mtoto (Back -> sehemu kuu -> Home) */
