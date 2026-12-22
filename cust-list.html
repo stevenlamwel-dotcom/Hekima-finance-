@@ -164,7 +164,7 @@ addEventListener("beforeunload",show)})();</script>
   .row-item:active{background:var(--panel2);}
   .row-no{font-size:11px;color:var(--sub);width:30px;flex-shrink:0;}
   .row-main{flex:1;min-width:0;}
-  .row-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .row-name{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .row-sub{font-size:11.5px;color:var(--sub);margin-top:1px;}
   .row-deni{text-align:right;flex-shrink:0;}
   .row-deni .v{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;}
@@ -177,7 +177,7 @@ addEventListener("beforeunload",show)})();</script>
   .pager .info{font-size:12px;color:var(--sub);}
 
   .detail-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:16px;}
-  .detail-name{font-size:18px;font-weight:700;}
+  .detail-name{font-size:21px;font-weight:700;}
   .detail-maarufu{font-size:12.5px;color:var(--sub);margin-top:2px;}
   .status-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;display:inline-block;margin-top:8px;}
   .status-safi{background:rgba(31,157,116,0.15);color:var(--green);}
@@ -1369,8 +1369,8 @@ async function fetchAndRenderList(){
         <div class="row-item" onclick="loadDetail('${r.id}')">
           <div class="row-no">#${r.no}</div>
           <div class="row-main">
-            <div class="row-name">${r.locked ? '🔒 ' : ''}${r.jina}</div>
-            <div class="row-sub">${r.maarufu ? r.maarufu+' · ' : ''}${r.simu || t('t_no_phone')}${!state.agentCode ? ' · '+r.agentCode : ''} · ${r.loanCount} ${t('t_loans_word')}</div>
+            <div class="row-name">${r.locked ? '🔒 ' : ''}${r.maarufu || r.jina}</div>
+            <div class="row-sub">${r.maarufu ? r.jina+' · ' : ''}${r.simu || t('t_no_phone')}${!state.agentCode ? ' · '+r.agentCode : ''} · ${r.loanCount} ${t('t_loans_word')}</div>
           </div>
           <div class="row-deni">${!r.hasActiveLoan ? `<div class="v" style="color:var(--sub);font-size:11px;">${t('t_no_active_loan')}</div>` : `<div class="v ${r.mchafu?'red':'green'}">${tzs(r.deniBaki)}</div>`}</div>
           <div class="chevron">›</div>
@@ -1430,8 +1430,8 @@ async function loadDetail(clientId){
     area.innerHTML = `
       <button class="back-btn" onclick="loadList()">‹ ${t('t_back_to_list')}</button>
       <div class="detail-card">
-        <div class="detail-name">${c.jina}</div>
-        ${c.maarufu ? `<div class="detail-maarufu">${c.maarufu}</div>` : ''}
+        <div class="detail-name">${c.maarufu || c.jina}</div>
+        ${c.maarufu ? `<div class="detail-maarufu">${c.jina}</div>` : ''}
         <div class="detail-maarufu" style="font-weight:700;color:var(--cyan);">ID: ${c.namba_ya_id || '—'}</div>
         <div class="detail-maarufu">${c.simu || t('t_no_phone')} · ${c.eneo || '—'} · ${agentName}${c.kikundi ? ' · '+c.kikundi : ''}</div>
         <div class="detail-actions">
@@ -1917,7 +1917,7 @@ function mrSearchClient(input){
     if(q.length < 2){ box.style.display='none'; box.innerHTML=''; return; }
     const { data, error } = await sb.rpc('search_my_clients', { p_query: q });
     if(error || !data || !data.length){ box.innerHTML = '<div style="padding:7px 9px;font-size:12px;color:var(--sub,#93a7ba);">Hakuna aliyepatikana</div>'; box.style.display='block'; return; }
-    box.innerHTML = data.map(c => `<div class="mr-sr" style="padding:7px 9px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--border,#1d3f74);" onclick='mrPickClient(this, ${JSON.stringify(c.id)}, ${JSON.stringify(c.jina)}, ${JSON.stringify(c.simu||"")})'>${c.jina} ${c.simu?'· '+c.simu:''}</div>`).join('');
+    box.innerHTML = data.map(c => `<div class="mr-sr" style="padding:7px 9px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--border,#1d3f74);" onclick='mrPickClient(this, ${JSON.stringify(c.id)}, ${JSON.stringify(c.jina)}, ${JSON.stringify(c.simu||"")})'>${c.maarufu ? '<b>'+c.maarufu+'</b> <span style="color:var(--sub,#93a7ba);font-size:11px;">'+c.jina+'</span>' : c.jina} ${c.simu?'· '+c.simu:''}</div>`).join('');
     box.style.display = 'block';
   }, 250);
 }
@@ -1991,7 +1991,7 @@ async function submitMiamalaRequest(){
   .appl .adate input{background:var(--bg);border:1px solid var(--border);color:inherit;padding:6px 8px;border-radius:7px;}
   .appl .agrp{margin-top:10px;font-size:12px;font-weight:700;color:var(--cyan);display:flex;justify-content:space-between;}
   .appl .arow{border-top:1px solid var(--border);padding:9px 0;}
-  .appl .arow .l1{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600;}
+  .appl .arow .l1{display:flex;justify-content:space-between;gap:8px;font-size:15.5px;font-weight:700;}
   .appl .arow .l2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;font-size:11.5px;color:var(--sub);flex-wrap:wrap;}
   .appl .abtn{background:var(--cyan);color:#231603;border:none;padding:6px 11px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
   .appl .abtn.alt{background:transparent;color:var(--cyan);border:1px dashed var(--cyan);}
@@ -2048,8 +2048,8 @@ async function loadApplicants(){
       const acts = (r.state==='tayari' && r.can_act)
         ? `<span style="display:flex;gap:6px;"><button class="abtn" onclick="openDisburseForm('${r.line_id}')">Ingiza mkopo</button><button class="abtn alt" onclick="openChenjiForm('${r.line_id}')">Rudisha chenji</button></span>` : '';
       return `<div class="arow">
-        <div class="l1"><span>${aE(r.client_name)} <span style="color:var(--sub);font-weight:400;">· ${r.client_kind==='zamani'?'Zamani':'Mpya'}</span></span><span>${aN(r.amount)}</span></div>
-        <div class="l2"><span>${aE(r.nickname||'')}${r.nickname&&r.phone?' · ':''}${aE(r.phone||'')}</span><span class="achip" style="color:${st[1]};">${aE(label)}</span></div>
+        <div class="l1"><span>${aE(r.nickname||r.client_name)} <span style="color:var(--sub);font-weight:400;">· ${r.client_kind==='zamani'?'Zamani':'Mpya'}</span></span><span>${aN(r.amount)}</span></div>
+        <div class="l2"><span>${aE(r.nickname?r.client_name:'')}${r.nickname&&r.phone?' · ':''}${aE(r.phone||'')}</span><span class="achip" style="color:${st[1]};">${aE(label)}</span></div>
         ${r.reject_reason?`<div class="l2"><span style="color:var(--red);">${aE(r.reject_reason)}</span></div>`:''}
         ${acts?`<div class="l2" style="justify-content:flex-end;">${acts}</div>`:''}
       </div>`;
@@ -2076,7 +2076,7 @@ function openDisburseForm(lineId){
   }
   DISBURSE_LINE = r;
   const old = r.client_kind === 'zamani';
-  document.querySelector('#addModal .modal-head h3').textContent = 'Ingiza Mkopo: ' + r.client_name;
+  document.querySelector('#addModal .modal-head h3').textContent = 'Ingiza Mkopo: ' + (r.nickname ? r.nickname+' ('+r.client_name+')' : r.client_name);
   const hint = document.querySelector('#addModal .hint');
   if(hint) hint.textContent = old
     ? 'Mteja wa zamani. Kiasi, mteja na agent vimefungwa kulingana na kilichopitishwa.'
@@ -2159,7 +2159,7 @@ async function submitDisburse(){
 function openChenjiForm(lineId){
   const r = APPL_ROWS.find(x=>x.line_id===lineId); if(!r) return;
   CH_LINE = r;
-  document.getElementById('chInfo').textContent = `${r.client_name} · ${aN(r.amount)} (${r.agent_name||r.agent_code})`;
+  document.getElementById('chInfo').textContent = `${r.nickname ? r.nickname+' ('+r.client_name+')' : r.client_name} · ${aN(r.amount)} (${r.agent_name||r.agent_code})`;
   document.getElementById('chNeed').textContent = aN(r.amount);
   document.getElementById('chNote').value = ''; document.getElementById('chMsg').textContent = '';
   document.getElementById('chGrid').innerHTML = APPL_DENOMS.map(d=>`<div><label style="display:block;font-size:10.5px;color:var(--sub,#93a7ba);margin-bottom:2px;">${aN(d)}</label><input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-ch="${d}" oninput="chenjiRecalc()" style="width:100%;background:var(--bg,#00183c);border:1px solid var(--border,#1d3f74);color:inherit;padding:6px;border-radius:6px;font-size:12.5px;"></div>`).join('');

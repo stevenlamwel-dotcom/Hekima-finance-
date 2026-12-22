@@ -139,7 +139,7 @@ async function loadList(){
   const kindLbl = k => k==='zamani' ? '<span style="color:var(--gold)">(Zamani)</span>' : '<span style="color:var(--sub)">(Mpya)</span>';
   const clientLineHtml = c => `
     <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
-      <span>${esc(c.client_name)}${c.nickname ? ' <span style="color:var(--sub)">· '+esc(c.nickname)+'</span>' : ''} ${kindLbl(c.client_kind)}${c.phone ? '<br><span style="color:var(--sub);font-size:11px">'+esc(c.phone)+'</span>' : ''}</span>
+      <span><b style="font-size:14.5px;">${esc(c.nickname||c.client_name)}</b>${c.nickname ? '<br><span style="color:var(--sub);font-size:11.5px;">'+esc(c.client_name)+'</span>' : ''} ${kindLbl(c.client_kind)}${c.phone ? '<br><span style="color:var(--sub);font-size:11px">'+esc(c.phone)+'</span>' : ''}</span>
       <span style="text-align:right;flex:0 0 auto;">Tsh ${fmt(c.amount)}<br>${statusPill(c.status)}</span>
     </div>
     ${c.reject_reason ? `<div style="font-size:11px;color:var(--red);padding:2px 0 4px;">${esc(c.reject_reason)}</div>` : ''}

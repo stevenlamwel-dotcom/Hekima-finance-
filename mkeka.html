@@ -338,7 +338,7 @@ async function loadMkeka(){
           const bal = deniBaki(loan);
           const st = statusOf(loan)==='safi' ? 1 : 0;
           const tag = loans.length > 1 ? ` (#${idx+1})` : '';
-          return { jina: c.jina+tag, st, deniBaki: bal, dChukua: loan.d_kuanza, kikundi: c.kikundi || '—', phone: c.simu || '—' };
+          return { jina: (c.maarufu||c.jina)+tag, halisi: c.maarufu ? c.jina : '', st, deniBaki: bal, dChukua: loan.d_kuanza, kikundi: c.kikundi || '—', phone: c.simu || '—' };
         });
       })
       .map((r,idx)=> ({...r, no: idx+1}));
@@ -359,7 +359,7 @@ async function loadMkeka(){
     body.innerHTML = rows.length===0 ? `<tr><td colspan="8" class="state-msg">${t('mk_no_clients')}</td></tr>` :
       rows.map(r=>`
         <tr>
-          <td>${r.no}</td><td>${r.jina}</td><td>${r.st}</td>
+          <td>${r.no}</td><td>${r.halisi ? '<b style="font-size:12.5px;">'+r.jina+'</b><br><span style="color:#555;font-size:9.5px;">'+r.halisi+'</span>' : r.jina}</td><td>${r.st}</td>
           <td class="ps-deni">${tzs(r.deniBaki)}</td>
           <td>${fmtDate(r.dChukua)}</td>
           <td>${r.kikundi}</td>

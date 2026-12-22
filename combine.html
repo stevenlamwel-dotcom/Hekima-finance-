@@ -383,14 +383,14 @@ async function ceoMiamala(date){
   const linked=new Set(lines.map(x=>x.loan_id).filter(Boolean));
   const free=(l.data||[]).filter(x=>!linked.has(x.id));
   const names={};
-  if(free.length){ const c=await sb.from('mikopo_clients').select('id,jina').in('id',free.map(x=>x.client_id)); (c.data||[]).forEach(x=>names[x.id]=x.jina); }
+  if(free.length){ const c=await sb.from('mikopo_clients').select('id,jina,maarufu').in('id',free.map(x=>x.client_id)); (c.data||[]).forEach(x=>names[x.id]={jina:x.jina,maarufu:x.maarufu}); }
   if(seq!==CEO_SEQ) return;
   const label={imeingizwa:'Imeingizwa',imerudishwa:'Imerudishwa',tayari:'Imeidhinishwa, haijaingizwa',inasubiri:'Haijaidhinishwa',imekataliwa:'Imekataliwa'};
   const td='border:1px solid var(--border);padding:5px 6px;';
-  const row=(name,amt,tag)=>`<tr><td style="${td}">${esc(name||'—')}</td><td style="${td}text-align:right">${fmt(Number(amt)||0)}</td><td style="${td}">${tag}</td></tr>`;
+  const row=(name,nick,amt,tag)=>`<tr><td style="${td}">${nick?`<b style="font-size:14px;">${esc(nick)}</b><br><span style="color:var(--sub);font-size:11px;">${esc(name||'—')}</span>`:esc(name||'—')}</td><td style="${td}text-align:right">${fmt(Number(amt)||0)}</td><td style="${td}">${tag}</td></tr>`;
   box.innerHTML='<div class="sub-h">Miamala yote (CEO · kuona tu)</div>'+AGENTS.map(a=>{
-    const rows=lines.filter(x=>x.agent_code===a.code).map(x=>row(x.client_name,x.amount,label[x.state]||esc(x.state)))
-      .concat(free.filter(x=>x.agent_code===a.code).map(x=>row(names[x.client_id],x.mkopo,'<b class="bad">Bila ombi</b>')));
+    const rows=lines.filter(x=>x.agent_code===a.code).map(x=>row(x.client_name,x.nickname,x.amount,label[x.state]||esc(x.state)))
+      .concat(free.filter(x=>x.agent_code===a.code).map(x=>row((names[x.client_id]||{}).jina,(names[x.client_id]||{}).maarufu,x.mkopo,'<b class="bad">Bila ombi</b>')));
     return `<div style="margin-bottom:8px;"><b>${esc(a.name)}</b>${rows.length?`<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="${td}text-align:left">Mteja</th><th style="${td}text-align:right">Kiasi</th><th style="${td}text-align:left">Hali</th></tr>${rows.join('')}</table>`:'<div class="sec-desc">Hakuna muamala.</div>'}${ceoBtn(a.code,free)}</div>`;
   }).join('');
 }
@@ -443,7 +443,7 @@ function renderMiamalaCaps(){
         ml.innerHTML =
           `<div class="sec-desc" style="margin:0 0 4px;">Imeingizwa: <b>${fmt(sumOf('imeingizwa'))}</b> (${done.length}) · Inasubiri: <b>${fmt(sumOf('inasubiri'))}</b> (${pend.length})` +
           (ret.length ? ` · Chenji imerudishwa: <b>${fmt(sumOf('imerudishwa'))}</b> (${ret.length})` : '') + `</div>` +
-          (pend.length ? pend.map(l=>`<div class="sec-desc" style="margin:0 0 2px;">⏳ ${esc(l.client_name)}${l.nickname?' ('+esc(l.nickname)+')':''} — ${fmt(l.amount)}</div>`).join('')
+          (pend.length ? pend.map(l=>`<div class="sec-desc" style="margin:0 0 2px;">⏳ <b>${esc(l.nickname||l.client_name)}</b>${l.nickname?' ('+esc(l.client_name)+')':''} — ${fmt(l.amount)}</div>`).join('')
                        : `<div class="sec-desc" style="margin:0 0 4px;color:var(--green,#008454);">✓ Miamala yote iliyopitishwa imeshafanyika au chenji imerudishwa.</div>`);
       }
     }
@@ -451,7 +451,7 @@ function renderMiamalaCaps(){
     if(cl){
       const rows = CHENJI_LOG.filter(r=>r.agent_code===a.code);
       cl.innerHTML = rows.length
-        ? rows.map(r=>`<div class="sec-desc" style="margin:0 0 3px;color:var(--green,#008454);">↩ Chenji kutoka kwa ${esc(r.returned_by_name||'Zone')}: +${fmt(r.amount)} — ${esc(r.client_name)} (${new Date(r.created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}) · tayari imeingia kwenye noti hapa chini</div>`).join('')
+        ? rows.map(r=>`<div class="sec-desc" style="margin:0 0 3px;color:var(--green,#008454);">↩ Chenji kutoka kwa ${esc(r.returned_by_name||'Zone')}: +${fmt(r.amount)} — <b>${esc(r.nickname||r.client_name)}</b>${r.nickname?' ('+esc(r.client_name)+')':''} (${new Date(r.created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}) · tayari imeingia kwenye noti hapa chini</div>`).join('')
         : '';
     }
   });
