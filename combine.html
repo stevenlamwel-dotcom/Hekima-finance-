@@ -585,7 +585,7 @@ function renderSections(){
      ${totalLine('JUMLA MISS','t-m1')}`));
 
   H.push(sec('ongezeko1','3 · ONGEZEKO (Asubuhi)',
-    `<p class="sec-desc">Fedha zilizoongezwa kwenye Combine asubuhi. Zikitoka Makao Makuu, zinapunguza cash ya Makao Makuu moja kwa moja.</p>
+    `<p class="sec-desc">🔒 Imefungwa. CEO pekee anaweka pesa hapa kupitia Balance → Zaidi → Mtaji wa CEO.</p>
      ${inputGrid('data-kind="count" data-sec="ongezeko1"')}
      ${totalLine('JUMLA','t-ongezeko1')}`));
 
@@ -622,7 +622,7 @@ function renderSections(){
      ${totalLine('JUMLA MISS','t-m3')}`));
 
   H.push(sec('ongezeko2','8 · ONGEZEKO (Mchana)',
-    `<p class="sec-desc">Fedha zilizoongezwa kwenye Combine mchana. Zikitoka Makao Makuu, zinapunguza cash ya Makao Makuu moja kwa moja.</p>
+    `<p class="sec-desc">🔒 Imefungwa. CEO pekee anaweka pesa hapa kupitia Balance → Zaidi → Mtaji wa CEO.</p>
      ${inputGrid('data-kind="count" data-sec="ongezeko2"')}
      ${totalLine('JUMLA','t-ongezeko2')}`));
 
@@ -693,24 +693,22 @@ function compute(){
   /* Sheria za ukaguzi: opening inajiweka yenyewe kutoka usiku wa jana (au START);
      asubuhi/mchana ni hiari (onyo tu); Cash inakaguliwa mwishoni (usiku) tu;
      matumizi yaliyokubaliwa tu ndiyo yanapunguza cash. */
-  const eMw=!isBlank(C.mwanzoni), eAs=!isBlank(C.asubuhi), eMc=!isBlank(C.mchana), eUs=!isBlank(C.usiku);
+  const eMw=!isBlank(C.mwanzoni), eAs=!isBlank(C.asubuhi), eMc=!isBlank(C.mchana);
   DENOMS.forEach(d=>{
     M.Y[d]  = AGENTS.reduce((s,a)=>s+DAY.agent.miamala[a.code].counts[d],0);
     M.BQ[d] = AGENTS.reduce((s,a)=>s+DAY.agent.marejesho[a.code].counts[d],0);
     M.CC[d] = AGENTS.reduce((s,a)=>s+DAY.agent.chenji[a.code].counts[d],0);
     M.AK[d] = CATS.reduce((s,c)=>s+(DAY.mat[c].status==='imekubaliwa' ? DAY.mat[c].counts[d] : 0),0);
     const open = eMw ? C.mwanzoni[d] : PREV.counts[d];
-    M.m1[d] = eMw ? PREV.counts[d] - C.mwanzoni[d] : 0;
+    M.m1[d] = PREV.counts[d] - C.mwanzoni[d];   // kabla ya kuhesabu: pesa ya jana usiku
     M.AQ[d] = open + C.ongezeko1[d] + C.ada[d] - M.Y[d] - M.AK[d];
-    M.m2[d] = eAs ? M.AQ[d] - C.asubuhi[d] : 0;
+    M.m2[d] = M.AQ[d] - C.asubuhi[d];
     const prior = eAs ? C.asubuhi[d] : M.AQ[d];
-    M.m3[d] = eMc ? prior - C.mchana[d] : 0;
+    M.m3[d] = prior - C.mchana[d];
     const base = eMc ? C.mchana[d] : prior;
     M.CF[d] = base + C.ongezeko2[d] + M.BQ[d] + M.CC[d] + C.adjust_plus[d] - C.adjust_minus[d] - C.punguzo[d];
   });
-  const move = eMw || eAs || eMc || [C.ongezeko1,C.ada,M.Y,M.AK,C.ongezeko2,M.BQ,M.CC,C.adjust_plus,C.adjust_minus,C.punguzo].some(o=>!isBlank(o));
-  const skip = !eUs && !move;   /* siku isiyo na shughuli wala hesabu ya usiku: hakuna cha kukagua */
-  DENOMS.forEach(d=>{ M.m4[d] = skip ? 0 : M.CF[d] - C.usiku[d]; });
+  DENOMS.forEach(d=>{ M.m4[d] = M.CF[d] - C.usiku[d]; });
   return M;
 }
 function setOut(key, arr, isMiss){
@@ -788,7 +786,7 @@ function fillInputs(){
     if(k==='agentnote'){ el.value=DAY.agent[el.dataset.sec][el.dataset.agent].note||''; return; }
     if(k==='matnote'){ el.value=DAY.mat[el.dataset.cat].note||''; return; }
     let v=0;
-    if(k==='count'){ v=DAY.counts[el.dataset.sec][d]; if(!IS_CEO && /^ongezeko/.test(el.dataset.sec)) el.disabled=true; }
+    if(k==='count'){ v=DAY.counts[el.dataset.sec][d]; if(/^ongezeko/.test(el.dataset.sec)) el.disabled=true; }
     else if(k==='agent') v=DAY.agent[el.dataset.sec][el.dataset.agent].counts[d];
     else if(k==='mat') v=DAY.mat[el.dataset.cat].counts[d];
     else if(k==='start'){ v=START[d]; el.disabled=ROLE!=='super'; }
@@ -979,7 +977,7 @@ async function saveDay(){
   const cRows=[], aRows=[], mRows=[], newKeys=[];
   COUNT_SECS.forEach(s=>{
     if(s==='ada') return;
-    if(!IS_CEO && (s==='ongezeko1'||s==='ongezeko2')) return;
+    if(s==='ongezeko1'||s==='ongezeko2') return;   // inawekwa kupitia Balance pekee
     const c=DAY.counts[s];
     if(LOADED_KEYS.has('c:'+s) || !isBlank(c)){ cRows.push({region_code:REG,work_date:date,section:s,...cols(c)}); newKeys.push('c:'+s); }
   });

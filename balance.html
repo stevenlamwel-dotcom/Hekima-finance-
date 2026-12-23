@@ -187,6 +187,7 @@ addEventListener("beforeunload",show)})();</script>
   <div id="bx-pl" class="bx-panel" data-bxtab="pl"></div>
   <div id="bx-punguzo" class="bx-panel bx-off" data-bxtab="punguzo"></div>
   <div id="bx-hakiki" class="bx-panel bx-off" data-bxtab="hakiki"></div>
+  <div id="bx-ongezeko" class="bx-panel bx-off" data-bxtab="ongezeko"></div>
   <div id="bx-mtaji" class="bx-panel bx-off" data-bxtab="mtaji"></div>
   <div id="bx-tahadhari" class="bx-panel" data-bxtab="tahadhari"></div>
   <div id="bx-mikoa" class="bx-panel" data-bxtab="mikoa"></div>
@@ -369,6 +370,7 @@ async function init(){
     if(ROLE==='ada'){ BX_TABS.length=0; BX_TABS.push(['adain','Ada'],['adagap','Taarifa']); BX_TAB='adain'; }
     if(await bmHqFlag()){ BX_TABS.push(['punguzo','Punguzo']); BX_SUBT.punguzo='Linganisha na Combine'; BX_SVG.punguzo=BX_SVG.uhamisho; }
     if(ROLE==='balance'||await bmHqFlag()){ BX_TABS.push(['hakiki','Hakiki Matumizi']); BX_SUBT.hakiki='Yaliyopitishwa na CEO'; BX_SVG.hakiki=BX_SVG.matumizi; }
+    if(ROLE!=='ada'){ BX_TABS.push(['ongezeko','Jumla ya Ongezeko']); BX_SUBT.ongezeko='Pesa zote zilizoingizwa'; BX_SVG.ongezeko=BX_SVG.cash; }
     const ceo=await sb.rpc('am_i_ceo');
     if(ceo.data===true){ BX_TABS.unshift(['mtaji','Mtaji wa CEO']); BX_SUBT.mtaji='Weka pesa kwenye Combine'; BX_SVG.mtaji=BX_SVG.cash; }
     bxTabsRender();
@@ -395,7 +397,7 @@ async function pgLoad(){
    <input type="date" id="pgDate" max="${todayStr()}" value="${CUR_DATE||todayStr()}" style="${pgIn}">
    <input type="number" min="0" inputmode="numeric" id="pgAmt" placeholder="Kiasi cha punguzo (TZS)" style="${pgIn}">
    <button class="btn wide" id="pgBtn" onclick="pgSave()" style="margin-top:10px">Hifadhi Punguzo</button><div class="msg" id="msg-pg"></div></div>
-  <div class="card"><h2>PUNGUZO ZA KARIBUNI</h2>${(l.data||[]).length?l.data.map(x=>{
+  <div class="card"><h2>PUNGUZO ZA KARIBUNI</h2>${(l.data=(l.data||[]).filter(x=>x.work_date>='2026-12-23')).length?l.data.map(x=>{
     const none=x.balance===null, ok=!none&&Number(x.balance)===Number(x.combine);
     return `<div class="row"><span class="l">${bxEsc(x.region_name)}<div class="sec-desc">${bxEsc(x.work_date)}</div></span><span class="v ${ok?'good':'bad'}">${none?'Haijaandikwa':bxN(x.balance)}<div style="font-size:11px">${ok?'Sawa na Combine':'ISIBALANCE'}</div></span></div>`; }).join(''):'<div class="empty">Hakuna punguzo bado.</div>'}</div>`;
 }
@@ -421,7 +423,7 @@ async function mtLoad(){
    <input type="date" id="mtDate" max="${todayStr()}" value="${CUR_DATE||todayStr()}" style="${pgIn}">
    <input type="number" min="0" inputmode="numeric" id="mtAmt" placeholder="Kiasi cha matumizi (TZS)" style="${pgIn}">
    <button class="btn wide" id="mtBtn" onclick="mtSave()" style="margin-top:10px">Hifadhi Matumizi</button><div class="msg" id="msg-mt"></div></div>
-  <div class="card"><h2>MATUMIZI YA KARIBUNI</h2>${(l.data||[]).length?l.data.map(x=>`<div class="row"><span class="l">${bxEsc(x.region_name)}<div class="sec-desc">${bxEsc(x.work_date)}</div></span><span class="v ${x.sawa?'good':'bad'}">${x.balance===null?'Haijaandikwa':bxN(x.balance)}<div style="font-size:11px">${x.haijapitishwa?'CEO hajapitisha · ISIBALANCE':(x.sawa?'Sawa':'ISIBALANCE')}</div></span></div>`).join(''):'<div class="empty">Hakuna matumizi bado.</div>'}</div>`;
+  <div class="card"><h2>MATUMIZI YA KARIBUNI</h2>${(l.data=(l.data||[]).filter(x=>x.work_date>='2026-12-23')).length?l.data.map(x=>`<div class="row"><span class="l">${bxEsc(x.region_name)}<div class="sec-desc">${bxEsc(x.work_date)}</div></span><span class="v ${x.sawa?'good':'bad'}">${x.balance===null?'Haijaandikwa':bxN(x.balance)}<div style="font-size:11px">${x.haijapitishwa?'CEO hajapitisha · ISIBALANCE':(x.sawa?'Sawa':'ISIBALANCE')}</div></span></div>`).join(''):'<div class="empty">Hakuna matumizi bado.</div>'}</div>`;
 }
 async function mtSave(){
   const reg=$('mtReg').value, date=$('mtDate').value, v=$('mtAmt').value, n=Number(v);
@@ -431,6 +433,18 @@ async function mtSave(){
   const r=await sb.rpc('balance_weka_matumizi',{p_region:reg,p_date:date,p_amount:n});
   if(r.error){ $('mtBtn').disabled=false; return ocMsg('msg-mt','Imeshindwa: '+r.error.message,false); }
   await mtLoad(); ocMsg('msg-mt','Imehifadhiwa ✓',true);
+}
+</script>
+
+<script>
+/* ======== Jumla ya pesa zote za ongezeko (kuanzia 23 Des 2026) ======== */
+async function ogLoad(){
+  const el=$('bx-ongezeko'), r=await sb.rpc('balance_ongezeko_list');
+  if(r.error){ el.innerHTML=bxErr(r.error); return; }
+  const rows=r.data||[], by={}; rows.forEach(x=>by[x.region_name]=(by[x.region_name]||0)+Number(x.amount));
+  el.innerHTML=`<div class="card"><h2>JUMLA YA ONGEZEKO</h2><b style="font-size:26px;color:var(--gold)">TZS ${bxN(rows.reduce((s,x)=>s+Number(x.amount),0))}</b>
+   <p class="sec-desc">Kuanzia 23 Des 2026</p>${Object.entries(by).map(([n,v])=>bxRow(bxEsc(n),bxN(v))).join('')}</div>
+  <div class="card"><h2>PESA ZILIZOINGIZWA</h2>${rows.length?rows.map(x=>`<div class="row"><span class="l">${bxEsc(x.region_name)}<div class="sec-desc">${bxEsc(x.work_date)} · ${x.section==='ongezeko1'?'Asubuhi':'Mchana'}</div></span><span class="v good">${bxN(x.amount)}</span></div>`).join(''):'<div class="empty">Bado hakuna ongezeko.</div>'}</div>`;
 }
 </script>
 
@@ -630,6 +644,7 @@ async function bxRefresh(){
   if(BX_TAB==='mtaji') return ceoLoad();
   if(BX_TAB==='punguzo') return pgLoad();
   if(BX_TAB==='hakiki') return mtLoad();
+  if(BX_TAB==='ongezeko') return ogLoad();
   const f={mikoa:bmMikoa,region:bmRegion,kampuni:bmCash,uhamisho:bmUhamisho,hq:bmHq,dashboard:bxDashboard,cash:bxCash,ada:bxAda,adain:bxAdaIn,adagap:bxAdaGap,adadetail:bxAdaDetail,matumizi:bxMatumizi,mishahara:bxMishahara,pl:bxPL,tahadhari:async()=>{ await bxAlerts(); await bmAdaAlerts(); }}[BX_TAB];
   if(f) await f(); else bxAlertCount();
 }
@@ -1155,7 +1170,7 @@ async function bmRegion(){
       <div class="bx-mini"><div class="l">Mtaji Chafu</div><div class="v bad">${bmN(m.chafu)}</div></div>
       <div class="bx-mini" style="grid-column:1/-1"><div class="l">Jumla ya Mtaji (pamoja na riba)</div><div class="v">${bmN(m.jumla)}</div></div>
     </div>
-    <div class="bm-sub">${[['ukaguzi','UKAGUZI'],['cash','CASH'],['ada','ADA'],['mawakala','MAWAKALA'],['punguzo','PUNGUZO']].map(t=>`<button data-t="${t[0]}" class="${BM.tab===t[0]?'on':''}" onclick="bmTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
+    <div class="bm-sub">${[['ukaguzi','UKAGUZI'],['cash','CASH'],['ada','ADA'],['mawakala','MAWAKALA'],['ongezeko','ONGEZEKO'],['matumizi','MATUMIZI'],['punguzo','PUNGUZO']].map(t=>`<button data-t="${t[0]}" class="${BM.tab===t[0]?'on':''}" onclick="bmTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
     <div id="bmBody"></div>`;
   bmBody();
 }
@@ -1211,6 +1226,15 @@ async function bmBody(){
           <button class="btn wide" style="flex:1 1 100%" onclick="bmAdaSend()">${tr?'Tuma tena ada ya siku':'Tuma ada ya siku'}</button></div>
         <div class="msg" id="bmAdaMsg"></div>`:(ad.expected>0?'':'<p class="sec-desc" style="margin-top:6px">Combine bado hajaingiza ada ya siku hii.</p>')}
     </div>${warn}`;
+  } else if(BM.tab==='ongezeko'){
+    const k=(d.checks||[]).find(x=>x.key==='ongezeko')||{};
+    box.innerHTML=`<div class="bx-panel"><div class="t">Ongezeko la siku (linajazwa lenyewe kwenye Combine)</div>
+      ${bmRow('Asubuhi (Combine)',bmN(c.ongezeko1))}${bmRow('Mchana (Combine)',bmN(c.ongezeko2))}${bmRow('Aliloweka CEO kwenye Balance',bmN(k.b))}
+      ${bmRow('Hali',!k.key?'Haikaguliwi (kabla ya 23 Des)':(k.ok?'Imebalance':'ISIBALANCE'))}
+      ${BX_TABS.some(t=>t[0]==='mtaji')?'<button class="btn wide" style="margin-top:8px" onclick="CM.reg=BM.region;bxShow(\'mtaji\')">Weka pesa (Mtaji wa CEO)</button>':''}</div>`;
+  } else if(BM.tab==='matumizi'){
+    const k=(d.checks||[]).find(x=>x.key==='matumizi')||{}, can=ROLE==='balance'||await bmHqFlag();
+    box.innerHTML=`<div class="bx-panel"><div class="t">Matumizi ya siku</div>${bmRow('Yaliyopitishwa na CEO',bmN(k.a))}${bmRow('Yaliyoandikwa Balance',bmN(k.b))}${bmRow('Hali',!k.key?'Haikaguliwi (kabla ya 23 Des)':(k.ok?'Imebalance':'ISIBALANCE'))}${can?bmEntry('matumizi','matumizi'):''}</div>`;
   } else if(BM.tab==='mawakala'){
     box.innerHTML='<div class="bx-panel"><div class="empty">Inapakia...</div></div>';
     const r=await sb.rpc('balance_mtaji_agents',{p_region:BM.region,p_date:CUR_DATE});
@@ -1220,6 +1244,7 @@ async function bmBody(){
       ${rows.length?rows.map(a=>`<div class="bm-row" style="cursor:default"><div><div class="bm-n">${bmE(a.agent_name||a.agent_code)} <span style="color:var(--sub);font-weight:600">(${bmE(a.agent_code)})</span></div><div class="bm-s">Safi ${bmN(a.safi)} · Chafu ${bmN(a.chafu)} · Wateja ${bmN(a.wateja)} · Mibaya ${bmN(a.mibaya)}</div></div><div class="bm-v">${bmN(a.jumla)}</div></div>`).join(''):'<div class="empty">Hakuna wakala kwenye mkoa huu.</div>'}
       <p class="sec-desc" style="margin-top:8px">Ripoti kamili ya kila wakala iko kwenye <a href="report.html">Ripoti</a>.</p></div>`;
   } else {
+    const hq=await bmHqFlag();
     const t=d.transfer, ada=tr&&tr.status!=='imekataliwa'?Number(tr.amount):0;
     box.innerHTML=`<div class="bx-panel"><div class="t">Punguzo la siku (kutuma Makao Makuu)</div>
       ${bmRow('Kiasi kilichotolewa Combine',bmN(c.punguzo))}
@@ -1229,7 +1254,19 @@ async function bmBody(){
       ${bmRow('Namba ya rejea',t&&t.reference?bmE(t.reference):'—')}
       ${bmRow('Hali',!t||!Number(t.amount)?'—':(t.status==='imepokelewa'?'Imepokelewa '+bmN(t.received_amount):(t.status==='imekataliwa'?'Imekataliwa: '+bmE(t.hq_note||''):'Inasubiri Makao Makuu')))}
       <p class="sec-desc" style="margin-top:8px">Kiasi hiki kimepunguzwa kwenye Combine Usiku. Makao Makuu wanathibitisha kupokea kwenye tab ya Uhamisho (nyingine) na Cash (ada).</p></div>`;
+    const k=(d.checks||[]).find(x=>x.key==='punguzo')||{};
+    box.innerHTML=`<div class="bx-panel"><div class="t">Andika Punguzo (Balance)</div>${bmRow('Yaliyoandikwa Balance',bmN(k.b))}${bmRow('Hali',!k.key?'Haikaguliwi (kabla ya 23 Des)':(k.ok?'Imebalance':'ISIBALANCE'))}${hq?bmEntry('punguzo','punguzo'):''}</div>`+box.innerHTML;
   }
+}
+const bmEntry=(key,label)=>`<input type="number" min="0" inputmode="numeric" id="bmIn" placeholder="Andika ${label} (TZS)" style="${pgIn}">
+  <button class="btn wide" id="bmInBtn" style="margin-top:8px" onclick="bmEntrySave('${key}')">Hifadhi</button><div class="msg" id="msg-bmin"></div>`;
+async function bmEntrySave(key){
+  const v=$('bmIn').value, n=Number(v);
+  if(v===''||n<0) return ocMsg('msg-bmin','Andika kiasi sahihi.',false);
+  $('bmInBtn').disabled=true;
+  const r=await sb.rpc('balance_weka_'+key,{p_region:BM.region,p_date:CUR_DATE,p_amount:n});
+  if(r.error){ $('bmInBtn').disabled=false; return ocMsg('msg-bmin','Imeshindwa: '+r.error.message,false); }
+  bmRegion();
 }
 async function bmAdaSend(){
   const msg=$('bmAdaMsg'), m=$('bmAdaM').value||null, ref=($('bmAdaR').value||'').trim()||null;
