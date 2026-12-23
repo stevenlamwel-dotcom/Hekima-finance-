@@ -466,15 +466,24 @@ addEventListener("beforeunload",show)})();</script>
   </div>
 </div>
 
-<div class="modal-overlay" id="deleteAgentModal">
+<div class="modal-overlay" id="moveAgentModal">
   <div class="modal-card">
-    <div class="modal-head"><h3>Delete Agent</h3><button class="modal-close" onclick="closeDeleteAgentForm()">×</button></div>
-    <div class="hint" id="deleteAgentHint"></div>
+    <div class="modal-head"><h3>Hamisha Taarifa za Agent</h3><button class="modal-close" onclick="closeMoveAgentForm()">×</button></div>
+    <div class="hint" id="moveAgentHint"></div>
     <div class="field">
-      <label>Transfer their clients to Agent</label>
+      <label>Hamishia kwa Agent</label>
       <select id="transferToAgent"></select>
     </div>
-    <button class="submit-btn" style="background:var(--red);" id="deleteAgentSubmitBtn" onclick="submitDeleteAgent()">Transfer Clients then Delete Agent</button>
+    <button class="submit-btn" id="moveAgentSubmitBtn" onclick="submitMoveAgent()">Hamisha Taarifa</button>
+    <div class="form-msg" id="moveAgentMsg"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="deleteAgentModal">
+  <div class="modal-card">
+    <div class="modal-head"><h3>Futa Agent</h3><button class="modal-close" onclick="closeDeleteAgentForm()">×</button></div>
+    <div class="hint" id="deleteAgentHint"></div>
+    <button class="submit-btn" style="background:var(--red);" id="deleteAgentSubmitBtn" onclick="submitDeleteAgent()">Futa Agent</button>
     <div class="form-msg" id="deleteAgentMsg"></div>
   </div>
 </div>
@@ -1164,14 +1173,48 @@ async function submitClient(){
 }
 
 // ---------- Add-agent form (admin only) ----------
-// ---------- Delete agent (transfer clients + their loans first) ----------
+// ---------- Hamisha taarifa za agent (akaunti inabaki) ----------
+let moveAgentCode = null;
+function openMoveAgentForm(code, name){
+  moveAgentCode = code;
+  document.getElementById('moveAgentHint').textContent =
+    `Wateja na mikopo ya ${name} (${code}) itahamia kwa agent utakayemchagua. Akaunti na agent ${code} vitabaki.`;
+  const sel = document.getElementById('transferToAgent');
+  sel.innerHTML = '<option value="">— chagua agent —</option>';
+  AGENTS.filter(a=>a.code!==code).forEach(a=> sel.add(new Option(`${a.name} (${a.code})`, a.code)));
+  document.getElementById('moveAgentMsg').textContent = '';
+  document.getElementById('moveAgentModal').classList.add('show');
+}
+function closeMoveAgentForm(){ document.getElementById('moveAgentModal').classList.remove('show'); }
+
+async function submitMoveAgent(){
+  const msg = document.getElementById('moveAgentMsg');
+  const btn = document.getElementById('moveAgentSubmitBtn');
+  const dest = document.getElementById('transferToAgent').value;
+  if(!dest){ msg.className='form-msg err'; msg.textContent='Chagua agent wa kupokea.'; return; }
+  if(!confirm(`Hamisha taarifa za ${moveAgentCode} kwenda ${dest}?`)) return;
+  btn.disabled = true;
+  try{
+    const { data, error } = await sb.rpc('hamisha_taarifa_za_agent', { p_kutoka: moveAgentCode, p_kwenda: dest });
+    if(error) throw error;
+    const d = data || {};
+    const n = k => d[k] ?? d['public.'+k] ?? 0;
+    msg.className='form-msg ok';
+    msg.textContent = `✓ Wateja ${n('mikopo_clients')} na mikopo ${n('mikopo_loans')} imehamia ${dest}.`;
+    setTimeout(()=>{ closeMoveAgentForm(); loadAgents(); }, 1500);
+  } catch(err){
+    msg.className='form-msg err'; msg.textContent='Error: '+(err.message||err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------- Futa agent (inajitegemea; inakataa kama bado ana taarifa) ----------
 let deleteAgentCode = null;
 function openDeleteAgentForm(code, name){
   deleteAgentCode = code;
   document.getElementById('deleteAgentHint').textContent =
-    `ALL clients of ${name} (${code}) will be moved to the agent you choose, then ${name} will be deleted completely. This cannot be undone.`;
-  const others = AGENTS.filter(a=>a.code!==code);
-  document.getElementById('transferToAgent').innerHTML = others.map(a=>`<option value="${a.code}">${a.name} (${a.code})</option>`).join('');
+    `${name} (${code}) atafutwa kabisa na akaunti yake itazimwa. Inawezekana tu kama hana wateja wala mikopo. Haiwezi kurudishwa.`;
   document.getElementById('deleteAgentMsg').textContent = '';
   document.getElementById('deleteAgentModal').classList.add('show');
 }
@@ -1179,38 +1222,18 @@ function closeDeleteAgentForm(){ document.getElementById('deleteAgentModal').cla
 
 async function submitDeleteAgent(){
   const msg = document.getElementById('deleteAgentMsg');
-  const destCode = document.getElementById('transferToAgent').value;
-  if(!destCode){ msg.className='form-msg err'; msg.textContent='Choose an agent to transfer to.'; return; }
-  if(!confirm(`Are you sure? All clients of ${deleteAgentCode} will move to ${destCode}, then ${deleteAgentCode} will be deleted completely.`)) return;
-
-  document.getElementById('deleteAgentSubmitBtn').disabled = true;
+  const btn = document.getElementById('deleteAgentSubmitBtn');
+  if(!confirm(`Una uhakika unataka kumfuta ${deleteAgentCode} kabisa?`)) return;
+  btn.disabled = true;
   try{
-    const { data: moved, error: moveErr } = await sb.from('mikopo_clients')
-      .update({ agent_code: destCode })
-      .eq('agent_code', deleteAgentCode)
-      .select('id');
-    if(moveErr) throw moveErr;
-
-    const { error: loanMoveErr } = await sb.from('mikopo_loans')
-      .update({ agent_code: destCode })
-      .eq('agent_code', deleteAgentCode);
-    if(loanMoveErr) throw loanMoveErr;
-
-    const { error: profErr } = await sb.from('mikopo_profiles')
-      .update({ active: false })
-      .eq('agent_code', deleteAgentCode);
-    if(profErr) throw profErr;
-
-    const { error: delErr } = await sb.from('mikopo_agents').delete().eq('code', deleteAgentCode);
-    if(delErr) throw delErr;
-
-    msg.className='form-msg ok';
-    msg.textContent = `✓ ${(moved||[]).length} clients moved to ${destCode}. Agent ${deleteAgentCode} deleted.`;
+    const { error } = await sb.rpc('futa_agent', { p_code: deleteAgentCode });
+    if(error) throw error;
+    msg.className='form-msg ok'; msg.textContent=`✓ Agent ${deleteAgentCode} amefutwa.`;
     setTimeout(()=>{ closeDeleteAgentForm(); loadAgents(); }, 1200);
   } catch(err){
     msg.className='form-msg err'; msg.textContent='Error: '+(err.message||err);
   } finally {
-    document.getElementById('deleteAgentSubmitBtn').disabled = false;
+    btn.disabled = false;
   }
 }
 
@@ -1263,7 +1286,8 @@ async function loadAgents(){
            </div>`
         : (ME && ME.role === 'admin' ? `<div class="acct-row"><span class="acct-status acct-none">No account</span></div>` : '');
       const deleteBtn = (ME && ME.role === 'admin')
-        ? `<div class="acct-row"><button class="acct-toggle" style="color:var(--red);border-color:var(--red);" onclick="event.stopPropagation(); openDeleteAgentForm('${a.code}','${a.name.replace(/'/g,"\\'")}')">🗑️ Delete Agent</button></div>`
+        ? `<div class="acct-row"><button class="acct-toggle" onclick="event.stopPropagation(); openMoveAgentForm('${a.code}','${a.name.replace(/'/g,"\\'")}')">⇄ Hamisha Taarifa</button></div>
+           <div class="acct-row"><button class="acct-toggle" style="color:var(--red);border-color:var(--red);" onclick="event.stopPropagation(); openDeleteAgentForm('${a.code}','${a.name.replace(/'/g,"\\'")}')">🗑️ Futa Agent</button></div>`
         : '';
       return `
       <div class="agent-tile" onclick="loadList('${a.code}')">
