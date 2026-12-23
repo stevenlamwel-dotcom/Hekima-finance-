@@ -355,6 +355,7 @@ function inReg(c){ return !REG || AGENTS.some(a=>a.code===c); }
 function regName(){ const r=REGIONS.find(x=>x.code===REG); return r?r.name:(REG||''); }
 let START = zero();
 let START_META = { exists:false, set_date:null };
+let IS_CEO = false;   // ongezeko linawekwa na CEO pekee
 let START_DIRTY = false;
 let PREV = { counts: zero(), source:'none', date:null };
 let DAY = null;
@@ -787,7 +788,7 @@ function fillInputs(){
     if(k==='agentnote'){ el.value=DAY.agent[el.dataset.sec][el.dataset.agent].note||''; return; }
     if(k==='matnote'){ el.value=DAY.mat[el.dataset.cat].note||''; return; }
     let v=0;
-    if(k==='count') v=DAY.counts[el.dataset.sec][d];
+    if(k==='count'){ v=DAY.counts[el.dataset.sec][d]; if(!IS_CEO && /^ongezeko/.test(el.dataset.sec)) el.disabled=true; }
     else if(k==='agent') v=DAY.agent[el.dataset.sec][el.dataset.agent].counts[d];
     else if(k==='mat') v=DAY.mat[el.dataset.cat].counts[d];
     else if(k==='start'){ v=START[d]; el.disabled=ROLE!=='super'; }
@@ -978,6 +979,7 @@ async function saveDay(){
   const cRows=[], aRows=[], mRows=[], newKeys=[];
   COUNT_SECS.forEach(s=>{
     if(s==='ada') return;
+    if(!IS_CEO && (s==='ongezeko1'||s==='ongezeko2')) return;
     const c=DAY.counts[s];
     if(LOADED_KEYS.has('c:'+s) || !isBlank(c)){ cRows.push({region_code:REG,work_date:date,section:s,...cols(c)}); newKeys.push('c:'+s); }
   });
@@ -1163,6 +1165,7 @@ async function init(){
     const {data:{session}}=await sb.auth.getSession();
     if(!session){ (window.HkNav?HkNav.home():location.replace('portal.html')); return; }
     const {data:role,error}=await sb.rpc('combine_my_role');
+    IS_CEO=(await sb.rpc('am_i_ceo')).data===true;
     if(error){
       const missing=/combine_my_role|schema cache|function/i.test(error.message||'');
       gateMessage(missing ? 'Mfumo wa Combine bado haujawekwa kwenye database (faili la SQL halijaendeshwa).' : 'Imeshindwa kuunganisha. Angalia mtandao kisha jaribu tena.', true);

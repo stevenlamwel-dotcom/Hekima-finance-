@@ -1117,10 +1117,7 @@ function openHistDetail(i){
 
 function showCapital(){
   if(!window.__isCeo){ alert('CEO tu ndiye anaweza kuona sehemu hii'); return; }
-  ['d10000','d5000','d2000','d1000','d500','d200','d100','d50'].forEach(k=>{ document.getElementById('cap_'+k).value=0; });
-  document.getElementById('capNote').value=''; document.getElementById('capDate').value='';
-  document.getElementById('capMsg').textContent=''; capTotal();
-  setScreen('capital');
+  location.href='balance.html?tab=mtaji';
 }
 function capCount(){ return ['d10000','d5000','d2000','d1000','d500','d200','d100','d50'].map(k=>parseInt(document.getElementById('cap_'+k).value||'0',10)||0); }
 function capTotal(){

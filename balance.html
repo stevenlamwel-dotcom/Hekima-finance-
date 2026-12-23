@@ -185,6 +185,7 @@ addEventListener("beforeunload",show)})();</script>
   <div id="bx-matumizi" class="bx-panel" data-bxtab="matumizi"></div>
   <div id="bx-mishahara" class="bx-panel" data-bxtab="mishahara"></div>
   <div id="bx-pl" class="bx-panel" data-bxtab="pl"></div>
+  <div id="bx-mtaji" class="bx-panel bx-off" data-bxtab="mtaji"></div>
   <div id="bx-tahadhari" class="bx-panel" data-bxtab="tahadhari"></div>
   <div id="bx-mikoa" class="bx-panel" data-bxtab="mikoa"></div>
   <div id="bx-region" class="bx-panel" data-bxtab="region"></div>
@@ -213,7 +214,7 @@ addEventListener("beforeunload",show)})();</script>
       <summary style="cursor:pointer;font-weight:800;font-size:13px;">Weka mapato / matumizi (CEO)</summary>
       <select id="ocCat" style="width:100%;margin-top:10px;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px;border-radius:8px;">
         <optgroup label="Mapato">
-          <option value="mapato|mtaji">Mtaji wa CEO</option><option value="mapato|mapato_mikopo">Mapato ya mikopo</option>
+          <option value="mapato|mapato_mikopo">Mapato ya mikopo</option>
           <option value="mapato|hekima_tech">Kazi za HEKIMA TECH</option><option value="mapato|nyingine_mapato">Mapato mengine</option>
         </optgroup>
         <optgroup label="Matumizi">
@@ -364,15 +365,70 @@ async function init(){
     $('roleLabel').textContent = ROLE==='super' ? 'Admin Mkuu' : (ROLE==='balance' ? 'Mhakiki wa Balance' : (ROLE==='ada' ? 'Afisa wa Ada' : 'Msimamizi wa Combine'));
     if(ROLE==='balance'){ BX_TABS.length=0; BX_TABS.push(['mikoa','Mikoa'],['kampuni','Cash'],['uhamisho','Uhamisho']); }
     if(ROLE==='ada'){ BX_TABS.length=0; BX_TABS.push(['adain','Ada'],['adagap','Taarifa']); BX_TAB='adain'; }
+    const ceo=await sb.rpc('am_i_ceo');
+    if(ceo.data===true){ BX_TABS.unshift(['mtaji','Mtaji wa CEO']); BX_SUBT.mtaji='Weka pesa kwenye Combine'; BX_SVG.mtaji=BX_SVG.cash; }
     bxTabsRender();
     $('authGate').style.display='none'; $('appContent').style.display='block';
     $('hDate').value=todayStr(); CUR_DATE=todayStr();
     if(ROLE==='ada') bxShow('adain',true);
     await loadAll();
     if(ROLE!=='balance' && ROLE!=='ada') await loadOwing();
+    if(ceo.data===true && new URLSearchParams(location.search).get('tab')==='mtaji') bxShow('mtaji');
   }catch(e){ gateMessage('Hitilafu isiyotarajiwa: '+(e.message||e), true); }
 }
 window.addEventListener('load', init);
+</script>
+
+<script>
+/* ======== Mtaji wa CEO (CEO pekee; database inahakiki) ======== */
+const CM_D=[10000,5000,2000,1000,500,200,100,50], CM_C=['#22d3ee','#d8b460','#e2645a','#34d399','#a78bfa'];
+let CM={reg:null,sec:'ongezeko1',names:{}};
+const cmIn='background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:8px;';
+async function ceoLoad(){
+  const el=$('bx-mtaji');
+  const [g,l]=await Promise.all([sb.from('regions').select('code,name').eq('active',true).order('name'),
+    sb.from('ceo_ongezeko_log').select('*').order('created_at',{ascending:false}).limit(1000)]);
+  if(g.error||l.error){ el.innerHTML=bxErr(g.error||l.error); return; }
+  const regs=g.data||[], rows=l.data||[], live=rows.filter(x=>x.status==='imewekwa');
+  CM.names=Object.fromEntries(regs.map(r=>[r.code,r.name])); if(!CM.names[CM.reg]) CM.reg=null;
+  const tot=live.reduce((s,x)=>s+Number(x.amount),0);
+  let at=0; const parts=regs.map((r,i)=>({n:r.name,c:CM_C[i%5],v:live.filter(x=>x.region_code===r.code).reduce((s,x)=>s+Number(x.amount),0)}));
+  const ring=tot?parts.map(p=>{ const a=at; at+=p.v/tot*100; return `${p.c} ${a}% ${at}%`; }).join(','):'var(--border) 0 100%';
+  el.innerHTML=`<div class="card"><h2>MTAJI WA CEO 🔒</h2>
+   <div class="row" style="align-items:center"><span><span class="sec-desc">Jumla ya mtaji alioweka CEO</span><br><b style="font-size:24px;color:var(--gold)">TZS ${bxN(tot)}</b></span>
+   <span style="width:76px;height:76px;flex:none;border-radius:50%;background:conic-gradient(${ring});-webkit-mask:radial-gradient(farthest-side,transparent 68%,#000 70%);mask:radial-gradient(farthest-side,transparent 68%,#000 70%)"></span></div>
+   ${parts.map(p=>bxRow(`<span style="color:${p.c}">●</span> ${bxEsc(p.n)}`,bxN(p.v))).join('')}</div>
+  <div class="card"><h2>WEKA PESA KWENYE COMBINE</h2>
+   <p class="sec-desc">1. Chagua Combine</p><div style="display:flex;gap:6px">${regs.map(r=>`<button class="btn wide cm-reg ${CM.reg===r.code?'':'secondary'}" data-r="${bxEsc(r.code)}" onclick="cmPick(this.dataset.r)">${bxEsc(r.name)}</button>`).join('')}</div>
+   <p class="sec-desc" style="margin-top:10px">2. Noti</p>${CM_D.map(d=>`<div class="row" style="align-items:center"><span class="l">${bxN(d)} ×</span><input type="number" min="0" step="1" inputmode="numeric" class="cm-n" data-d="${d}" oninput="cmTotal()" style="${cmIn}width:110px;text-align:right"></div>`).join('')}
+   <div class="row"><b>Jumla</b><b id="cmTot" style="color:var(--gold)">0</b></div>
+   <p class="sec-desc" style="margin-top:10px">3. Tarehe na ongezeko</p>
+   <div style="display:flex;gap:6px"><input type="date" id="cmDate" max="${todayStr()}" value="${todayStr()}" style="${cmIn}flex:1">
+   <select id="cmSec" onchange="CM.sec=this.value" style="${cmIn}flex:1"><option value="ongezeko1">Asubuhi</option><option value="ongezeko2" ${CM.sec==='ongezeko2'?'selected':''}>Mchana</option></select></div>
+   <button class="btn wide" id="cmBtn" onclick="cmSave()" style="margin-top:10px">Weka kwenye Combine</button><div class="msg" id="msg-cm"></div></div>
+  <div class="card"><h2>HISTORIA</h2>${rows.length?rows.slice(0,30).map(x=>`<div class="row"><span class="l">${bxEsc(CM.names[x.region_code]||x.region_code)}<div class="sec-desc">${bxEsc(x.work_date)} · ${x.section==='ongezeko1'?'Asubuhi':'Mchana'}</div></span>
+   <span class="v">${x.status==='imewekwa'?`+${bxN(x.amount)} <a href="#" style="color:var(--red);font-size:11px" onclick="cmUndo('${x.id}');return false;">tengua</a>`:`<s>${bxN(x.amount)}</s> imetenguliwa`}</span></div>`).join(''):'<div class="empty">Bado hakuna pesa iliyowekwa.</div>'}</div>`;
+}
+function cmPick(r){ CM.reg=r; document.querySelectorAll('.cm-reg').forEach(b=>b.classList.toggle('secondary',b.dataset.r!==r)); }
+function cmCounts(){ return [...document.querySelectorAll('.cm-n')].map(i=>Number(i.value||0)); }
+function cmTotal(){ $('cmTot').textContent=bxN(cmCounts().reduce((s,n,i)=>s+n*CM_D[i],0)); }
+async function cmSave(){
+  const c=cmCounts(), t=c.reduce((s,n,i)=>s+n*CM_D[i],0);
+  if(!CM.reg) return ocMsg('msg-cm','Chagua Combine kwanza.',false);
+  if(c.some(n=>n<0||!Number.isInteger(n))||t<=0) return ocMsg('msg-cm','Weka idadi sahihi ya noti.',false);
+  if(!confirm(`Weka TZS ${bxN(t)} kwenye Combine ya ${CM.names[CM.reg]}?`)) return;
+  $('cmBtn').disabled=true;
+  const a={p_region:CM.reg,p_date:$('cmDate').value,p_section:$('cmSec').value}; CM_D.forEach((d,i)=>a['p_d'+d]=c[i]);
+  const r=await sb.rpc('ceo_weka_ongezeko',a);
+  if(r.error){ $('cmBtn').disabled=false; return ocMsg('msg-cm','Imeshindwa: '+r.error.message,false); }
+  await ceoLoad(); ocMsg('msg-cm','Imeingia kwenye Combine ✓',true); loadOffice();
+}
+async function cmUndo(id){
+  if(!confirm('Kutengua pesa hii? Itaondolewa kwenye Combine na Balance.')) return;
+  const r=await sb.rpc('ceo_tengua_ongezeko',{p_log_id:id});
+  if(r.error) return ocMsg('msg-cm','Imeshindwa: '+r.error.message,false);
+  await ceoLoad(); loadOffice();
+}
 </script>
 
 <script>
@@ -385,7 +441,7 @@ async function loadOffice(){
   const r=(b.data||[])[0]||{balance:0,total_in:0,total_out:0,active:false};
   $('oc-bal').textContent=fmt(r.balance); $('oc-in').textContent=fmt(r.total_in); $('oc-out').textContent=fmt(r.total_out);
   $('oc-bal').className='v'+(Number(r.balance)<0?' bad':' good');
-  $('oc-note').textContent = r.active ? '' : 'Kitabu bado hakijaanza: CEO aweke "Mtaji wa CEO" (salio la kuanzia) ili malipo yaanze kuzuiwa yakizidi kiasi kilichopo.';
+  $('oc-note').textContent = r.active ? '' : 'Kitabu bado hakijaanza: CEO aweke pesa kwenye "Mtaji wa CEO" (Zaidi) ili malipo yaanze kuzuiwa yakizidi kiasi kilichopo.';
   $('ocAddBox').style.display = ROLE==='super' ? '' : 'none';
   const l=await sb.rpc('office_cash_list',{p_limit:30});
   if(l.error){ $('ocList').innerHTML=''; return; }
@@ -516,6 +572,7 @@ async function bxAlertCount(){
 }
 async function bxRefresh(){
   if(!ROLE) return;
+  if(BX_TAB==='mtaji') return ceoLoad();
   const f={mikoa:bmMikoa,region:bmRegion,kampuni:bmCash,uhamisho:bmUhamisho,hq:bmHq,dashboard:bxDashboard,cash:bxCash,ada:bxAda,adain:bxAdaIn,adagap:bxAdaGap,adadetail:bxAdaDetail,matumizi:bxMatumizi,mishahara:bxMishahara,pl:bxPL,tahadhari:async()=>{ await bxAlerts(); await bmAdaAlerts(); }}[BX_TAB];
   if(f) await f(); else bxAlertCount();
 }
@@ -546,7 +603,7 @@ async function bxDashboard(){
   </div>
   <div class="bx-grid"><div class="bx-kpi wide"><div class="k"><i class="hk-d" style="background:#3b6fd8"></i>Cash za mikoa (Pesa Usiku)</div><div class="n">${bxN(f.regions_cash)}</div></div></div>
   <p class="sec-desc" style="margin:0 2px 8px">Hii si faida. Deni la wateja lina riba ambayo itahesabiwa kuwa faida mteja anapomaliza deni lote.</p>
-  ${(d.cash||{}).active?'':'<p class="sec-desc" style="color:var(--gold);margin:0 2px 8px">Kitabu cha Cash bado hakijaanza: CEO aweke "Mtaji wa CEO" kwenye tab ya Cash & Mikopo.</p>'}
+  ${(d.cash||{}).active?'':'<p class="sec-desc" style="color:var(--gold);margin:0 2px 8px">Kitabu cha Cash bado hakijaanza: CEO aweke pesa kwenye "Mtaji wa CEO" (Zaidi).</p>'}
   <div class="bx-grid">
     ${bxKpi('Mtaji wa CEO',bxN(d.capital))}
     ${bxKpi(d.profit>=0?'Faida (mapato − matumizi)':'Hasara',bxN(Math.abs(d.profit)), d.profit>=0?'good':'bad')}
