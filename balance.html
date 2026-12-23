@@ -185,6 +185,8 @@ addEventListener("beforeunload",show)})();</script>
   <div id="bx-matumizi" class="bx-panel" data-bxtab="matumizi"></div>
   <div id="bx-mishahara" class="bx-panel" data-bxtab="mishahara"></div>
   <div id="bx-pl" class="bx-panel" data-bxtab="pl"></div>
+  <div id="bx-punguzo" class="bx-panel bx-off" data-bxtab="punguzo"></div>
+  <div id="bx-hakiki" class="bx-panel bx-off" data-bxtab="hakiki"></div>
   <div id="bx-mtaji" class="bx-panel bx-off" data-bxtab="mtaji"></div>
   <div id="bx-tahadhari" class="bx-panel" data-bxtab="tahadhari"></div>
   <div id="bx-mikoa" class="bx-panel" data-bxtab="mikoa"></div>
@@ -365,6 +367,8 @@ async function init(){
     $('roleLabel').textContent = ROLE==='super' ? 'Admin Mkuu' : (ROLE==='balance' ? 'Mhakiki wa Balance' : (ROLE==='ada' ? 'Afisa wa Ada' : 'Msimamizi wa Combine'));
     if(ROLE==='balance'){ BX_TABS.length=0; BX_TABS.push(['mikoa','Mikoa'],['kampuni','Cash'],['uhamisho','Uhamisho']); }
     if(ROLE==='ada'){ BX_TABS.length=0; BX_TABS.push(['adain','Ada'],['adagap','Taarifa']); BX_TAB='adain'; }
+    if(await bmHqFlag()){ BX_TABS.push(['punguzo','Punguzo']); BX_SUBT.punguzo='Linganisha na Combine'; BX_SVG.punguzo=BX_SVG.uhamisho; }
+    if(ROLE==='balance'||await bmHqFlag()){ BX_TABS.push(['hakiki','Hakiki Matumizi']); BX_SUBT.hakiki='Yaliyopitishwa na CEO'; BX_SVG.hakiki=BX_SVG.matumizi; }
     const ceo=await sb.rpc('am_i_ceo');
     if(ceo.data===true){ BX_TABS.unshift(['mtaji','Mtaji wa CEO']); BX_SUBT.mtaji='Weka pesa kwenye Combine'; BX_SVG.mtaji=BX_SVG.cash; }
     bxTabsRender();
@@ -377,6 +381,57 @@ async function init(){
   }catch(e){ gateMessage('Hitilafu isiyotarajiwa: '+(e.message||e), true); }
 }
 window.addEventListener('load', init);
+</script>
+
+<script>
+/* ======== Punguzo: Balance lazima ilingane na Combine ======== */
+const pgIn='width:100%;margin-top:8px;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px;border-radius:8px;';
+async function pgLoad(){
+  const el=$('bx-punguzo');
+  const [g,l]=await Promise.all([sb.from('regions').select('code,name').eq('active',true).order('name'), sb.rpc('balance_punguzo_list')]);
+  if(g.error||l.error){ el.innerHTML=bxErr(g.error||l.error); return; }
+  el.innerHTML=`<div class="card"><h2>WEKA PUNGUZO</h2>
+   <select id="pgReg" style="${pgIn}"><option value="">Chagua Combine</option>${(g.data||[]).map(r=>`<option value="${bxEsc(r.code)}">${bxEsc(r.name)}</option>`).join('')}</select>
+   <input type="date" id="pgDate" max="${todayStr()}" value="${CUR_DATE||todayStr()}" style="${pgIn}">
+   <input type="number" min="0" inputmode="numeric" id="pgAmt" placeholder="Kiasi cha punguzo (TZS)" style="${pgIn}">
+   <button class="btn wide" id="pgBtn" onclick="pgSave()" style="margin-top:10px">Hifadhi Punguzo</button><div class="msg" id="msg-pg"></div></div>
+  <div class="card"><h2>PUNGUZO ZA KARIBUNI</h2>${(l.data||[]).length?l.data.map(x=>{
+    const none=x.balance===null, ok=!none&&Number(x.balance)===Number(x.combine);
+    return `<div class="row"><span class="l">${bxEsc(x.region_name)}<div class="sec-desc">${bxEsc(x.work_date)}</div></span><span class="v ${ok?'good':'bad'}">${none?'Haijaandikwa':bxN(x.balance)}<div style="font-size:11px">${ok?'Sawa na Combine':'ISIBALANCE'}</div></span></div>`; }).join(''):'<div class="empty">Hakuna punguzo bado.</div>'}</div>`;
+}
+async function pgSave(){
+  const reg=$('pgReg').value, date=$('pgDate').value, v=$('pgAmt').value, n=Number(v);
+  if(!reg||!date) return ocMsg('msg-pg','Chagua Combine na tarehe.',false);
+  if(v===''||n<0) return ocMsg('msg-pg','Andika kiasi sahihi.',false);
+  $('pgBtn').disabled=true;
+  const r=await sb.rpc('balance_weka_punguzo',{p_region:reg,p_date:date,p_amount:n});
+  if(r.error){ $('pgBtn').disabled=false; return ocMsg('msg-pg','Imeshindwa: '+r.error.message,false); }
+  await pgLoad(); ocMsg('msg-pg','Imehifadhiwa ✓',true);
+}
+</script>
+
+<script>
+/* ======== Matumizi: Balance lazima ilingane na yaliyopitishwa na CEO ======== */
+async function mtLoad(){
+  const el=$('bx-hakiki');
+  const [g,l]=await Promise.all([sb.from('regions').select('code,name').eq('active',true).order('name'), sb.rpc('balance_matumizi_list')]);
+  if(g.error||l.error){ el.innerHTML=bxErr(g.error||l.error); return; }
+  el.innerHTML=`<div class="card"><h2>WEKA MATUMIZI</h2>
+   <select id="mtReg" style="${pgIn}"><option value="">Chagua Combine</option>${(g.data||[]).map(r=>`<option value="${bxEsc(r.code)}">${bxEsc(r.name)}</option>`).join('')}</select>
+   <input type="date" id="mtDate" max="${todayStr()}" value="${CUR_DATE||todayStr()}" style="${pgIn}">
+   <input type="number" min="0" inputmode="numeric" id="mtAmt" placeholder="Kiasi cha matumizi (TZS)" style="${pgIn}">
+   <button class="btn wide" id="mtBtn" onclick="mtSave()" style="margin-top:10px">Hifadhi Matumizi</button><div class="msg" id="msg-mt"></div></div>
+  <div class="card"><h2>MATUMIZI YA KARIBUNI</h2>${(l.data||[]).length?l.data.map(x=>`<div class="row"><span class="l">${bxEsc(x.region_name)}<div class="sec-desc">${bxEsc(x.work_date)}</div></span><span class="v ${x.sawa?'good':'bad'}">${x.balance===null?'Haijaandikwa':bxN(x.balance)}<div style="font-size:11px">${x.haijapitishwa?'CEO hajapitisha · ISIBALANCE':(x.sawa?'Sawa':'ISIBALANCE')}</div></span></div>`).join(''):'<div class="empty">Hakuna matumizi bado.</div>'}</div>`;
+}
+async function mtSave(){
+  const reg=$('mtReg').value, date=$('mtDate').value, v=$('mtAmt').value, n=Number(v);
+  if(!reg||!date) return ocMsg('msg-mt','Chagua Combine na tarehe.',false);
+  if(v===''||n<0) return ocMsg('msg-mt','Andika kiasi sahihi.',false);
+  $('mtBtn').disabled=true;
+  const r=await sb.rpc('balance_weka_matumizi',{p_region:reg,p_date:date,p_amount:n});
+  if(r.error){ $('mtBtn').disabled=false; return ocMsg('msg-mt','Imeshindwa: '+r.error.message,false); }
+  await mtLoad(); ocMsg('msg-mt','Imehifadhiwa ✓',true);
+}
 </script>
 
 <script>
@@ -573,6 +628,8 @@ async function bxAlertCount(){
 async function bxRefresh(){
   if(!ROLE) return;
   if(BX_TAB==='mtaji') return ceoLoad();
+  if(BX_TAB==='punguzo') return pgLoad();
+  if(BX_TAB==='hakiki') return mtLoad();
   const f={mikoa:bmMikoa,region:bmRegion,kampuni:bmCash,uhamisho:bmUhamisho,hq:bmHq,dashboard:bxDashboard,cash:bxCash,ada:bxAda,adain:bxAdaIn,adagap:bxAdaGap,adadetail:bxAdaDetail,matumizi:bxMatumizi,mishahara:bxMishahara,pl:bxPL,tahadhari:async()=>{ await bxAlerts(); await bmAdaAlerts(); }}[BX_TAB];
   if(f) await f(); else bxAlertCount();
 }
