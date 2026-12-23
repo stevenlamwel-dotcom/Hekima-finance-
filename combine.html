@@ -354,6 +354,7 @@ let REG = null, REGIONS = [];   // mkoa unaotumika sasa, na mikoa ambayo mtumiaj
 function inReg(c){ return !REG || AGENTS.some(a=>a.code===c); }
 function regName(){ const r=REGIONS.find(x=>x.code===REG); return r?r.name:(REG||''); }
 let START = zero();
+let MS = null;   // START ya mwezi: Pesa Usiku ya mwisho kabla ya tarehe 1
 let START_META = { exists:false, set_date:null };
 let IS_CEO = false;   // ongezeko linawekwa na CEO pekee
 let START_DIRTY = false;
@@ -562,7 +563,7 @@ function matStatusLabel(s){
 function renderSections(){
   const H=[];
   H.push(sec('start','START — Mtaji wa kuanzia',
-    `<p class="sec-desc">Idadi ya noti za kuanzia. Huwekwa mara moja tu mwanzoni mwa project na Admin Mkuu pekee. Siku ya kwanza ya Combine huanza na hesabu hii.</p>
+    `<p class="sec-desc" id="startNote"></p>
      ${inputGrid('data-kind="start"')}
      ${totalLine('JUMLA','t-start')}
      <div class="checkline"><label>Tarehe ya kuanza (hiari)</label><input type="date" data-kind="startdate"></div>
@@ -736,7 +737,7 @@ function recalc(){
   setOut('bq',M.BQ); setOut('cc',M.CC); setOut('cf',M.CF); setOut('m4',M.m4,true);
 
   const T={
-    start:sumD(START), mpaka:sumD(PREV.counts), mwanzoni:sumD(C.mwanzoni), m1:sumD(M.m1),
+    start:sumD(MS?MS.counts:START), mpaka:sumD(PREV.counts), mwanzoni:sumD(C.mwanzoni), m1:sumD(M.m1),
     ongezeko1:sumD(C.ongezeko1), y:sumD(M.Y), ak:sumD(M.AK), aq:sumD(M.AQ), asubuhi:sumD(C.asubuhi), m2:sumD(M.m2),
     mchana:sumD(C.mchana), m3:sumD(M.m3), ongezeko2:sumD(C.ongezeko2), ada:sumD(C.ada), bq:sumD(M.BQ), cc:sumD(M.CC),
     adjp:sumD(C.adjust_plus), adjm:sumD(C.adjust_minus), pz:sumD(C.punguzo), cf:sumD(M.CF), usiku:sumD(C.usiku), m4:sumD(M.m4)
@@ -780,16 +781,18 @@ function recalc(){
 
 /* ---------- inputs ---------- */
 function fillInputs(){
+  const sb1=$('saveStartBtn'); if(sb1) sb1.style.display=MS?'none':'';
+  const note=$('startNote'); if(note) note.textContent=MS ? `START ya ${MS.first}: imejiandika yenyewe kutoka Pesa Usiku ya ${MS.from}.` : 'Hakuna Pesa Usiku ya mwezi uliopita: Admin Mkuu aweke START kwa mkono.';
   document.querySelectorAll('#sections [data-kind]').forEach(el=>{
     const k=el.dataset.kind, d=el.dataset.d;
-    if(k==='startdate'){ el.value=START_META.set_date||''; el.disabled=ROLE!=='super'; return; }
+    if(k==='startdate'){ el.value=MS?MS.first:(START_META.set_date||''); el.disabled=!!MS||ROLE!=='super'; return; }
     if(k==='agentnote'){ el.value=DAY.agent[el.dataset.sec][el.dataset.agent].note||''; return; }
     if(k==='matnote'){ el.value=DAY.mat[el.dataset.cat].note||''; return; }
     let v=0;
     if(k==='count'){ v=DAY.counts[el.dataset.sec][d]; if(/^ongezeko/.test(el.dataset.sec)) el.disabled=true; }
     else if(k==='agent') v=DAY.agent[el.dataset.sec][el.dataset.agent].counts[d];
     else if(k==='mat') v=DAY.mat[el.dataset.cat].counts[d];
-    else if(k==='start'){ v=START[d]; el.disabled=ROLE!=='super'; }
+    else if(k==='start'){ v=(MS?MS.counts:START)[d]; el.disabled=!!MS||ROLE!=='super'; }
     el.value = v ? v : '';
   });
 }
@@ -856,7 +859,9 @@ async function loadDay(){
     sb.rpc('combine_chenji_log',{p_work_date:date}),
     sb.rpc('combine_handover_list',{p_date:date})
   ]);
-  const err=cR.error||aR.error||mR.error||pR.error||sR.error;
+  const first=date.slice(0,8)+'01';
+  const msR=await sb.from('combine_counts').select('*').eq('region_code',REG).eq('section','usiku').lt('work_date',first).order('work_date',{ascending:false}).limit(1);
+  const err=cR.error||aR.error||mR.error||pR.error||sR.error||msR.error;
   if(err){
     LOADING=false;
     $('hDate').value=CUR_DATE||date;
@@ -875,6 +880,8 @@ async function loadDay(){
   START = sR.data ? rowToCounts(sR.data) : zero();
   START_META = { exists: !!sR.data, set_date: sR.data ? sR.data.set_date : null };
   START_DIRTY=false;
+  const mr=(msR.data||[])[0];
+  MS = mr ? {first, counts:rowToCounts(mr), from:mr.work_date} : null;
   MIAMALA_CAPS = {};
   (capR.data||[]).forEach(r=>{ MIAMALA_CAPS[r.agent_code] = Number(r.approved)||0; });
   MIAMALA_LINES = lnR.error ? [] : (lnR.data||[]);
@@ -890,7 +897,7 @@ async function loadDay(){
   CUR_DATE=date; DIRTY=false; LOADING=false;
   if(typeof refundLoad==='function') refundLoad(date);
   updateDateLabel(); fillInputs(); recalc();
-  if(!START_META.exists) showBanner('START bado haijawekwa. '+(ROLE==='super'?'Fungua sehemu ya START uweke mtaji wa kuanzia.':'Admin Mkuu aiweke kwanza.'),true);
+  if(!START_META.exists && !MS) showBanner('START bado haijawekwa. '+(ROLE==='super'?'Fungua sehemu ya START uweke mtaji wa kuanzia.':'Admin Mkuu aiweke kwanza.'),true);
   setStatus('Hakuna mabadiliko.');
   await loadDayStatus();
   carryLoad();
@@ -1019,7 +1026,7 @@ async function saveDay(){
 }
 
 async function saveStart(){
-  if(ROLE!=='super') return;
+  if(ROLE!=='super'||MS) return;
   const msg=$('msg-start'), btn=$('saveStartBtn');
   if(START_META.exists && !confirm('START tayari imewekwa. Kuibadilisha kutabadilisha Mpaka Asubuhi ya siku ya kwanza na mahesabu yanayofuata. Endelea?')) return;
   btn.disabled=true; msg.textContent='Inahifadhi...'; msg.className='msg';
