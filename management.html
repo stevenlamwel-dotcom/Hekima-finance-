@@ -2239,6 +2239,10 @@ async function uwSave(){
       const { data:prof } = await sb.from('mikopo_profiles').select('id').eq('email', email).maybeSingle();
       profileId = prof && prof.id;
       if(!profileId) throw new Error('Akaunti imeundwa lakini haijapatikana. Jaribu tena');
+      if(CURRENT_ROLE === 'admin'){
+        const { data:r, error:eRole } = await sb.from('mikopo_profiles').update({ role, allowed_depts:depts }).eq('id', profileId).select('id');
+        if(eRole || !(r && r.length)) throw new Error('Akaunti imeundwa lakini ruhusa haijahifadhiwa. Fungua Watu → Hariri uiweke.');
+      }
     } else {
       const upd = { full_name:name, agent_code: code || null };
       if(CURRENT_ROLE === 'admin'){ upd.role = role; upd.allowed_depts = depts; }

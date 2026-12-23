@@ -1055,7 +1055,7 @@ function renderPermShell(){
 }
 async function loadPerms(){
   const [pr,ac]=await Promise.all([
-    sb.from('mikopo_profiles').select('id,full_name,email,role,admin_level,active').eq('active',true).neq('role','agent').order('full_name'),
+    sb.from('mikopo_profiles').select('id,full_name,email,role,admin_level,active').eq('active',true).order('full_name'),
     sb.from('combine_access').select('user_id,region_code')
   ]);
   const box=$('permList');
@@ -1064,7 +1064,7 @@ async function loadPerms(){
   const accReg=new Map((ac.data||[]).map(r=>[r.user_id,r.region_code||'']));
   const people=(pr.data||[]).filter(p=>p.admin_level!=='super');
   if(!people.length){
-    box.innerHTML='<div class="empty">Hakuna wafanyakazi wengine (wasio wakala) waliosajiliwa bado. Sajili akaunti yao kwanza, kisha urudi hapa kuwapa ruhusa.</div>';
+    box.innerHTML='<div class="empty">Hakuna wafanyakazi wengine waliosajiliwa bado. Sajili akaunti yao kwanza, kisha urudi hapa kuwapa ruhusa.</div>';
     return;
   }
   box.innerHTML=people.map(p=>`<div class="perm-row">

@@ -919,7 +919,7 @@ async function applyLoansPermissions(){
   document.getElementById('combineContent').style.display = 'none';
   document.getElementById('combineLockedNote').style.display = 'none';
   switchLoansTab('live');
-  if(role && role !== 'agent'){
+  if(role){
     try{
       const { data } = await sb.rpc('combine_my_role');   // 'super' (Admin Mkuu) | 'editor' (amepewa ruhusa) | null
       CAN_SEE_COMBINE_BALANCE = !!data;
