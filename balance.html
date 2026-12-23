@@ -511,7 +511,8 @@ function bxShow(t,silent){
 }
 async function bxAlertCount(){
   const r=await sb.rpc('balance_alerts'); if(r.error) return [];
-  BX_ALERT_N=(r.data||[]).filter(a=>a.severity==='high'||a.severity==='medium').length; bxTabsRender(); return r.data||[];
+  const rows=(r.data||[]).filter(a=>!/Cash ya ofisini imekuwa hasi/i.test(a.title||''));
+  BX_ALERT_N=rows.filter(a=>a.severity==='high'||a.severity==='medium').length; bxTabsRender(); return rows;
 }
 async function bxRefresh(){
   if(!ROLE) return;
@@ -525,6 +526,7 @@ async function bxDashboard(){
   const [r,alerts]=await Promise.all([sb.rpc('balance_dashboard'), bxAlertCount()]);
   if(r.error){ el.innerHTML=bxErr(r.error); return; }
   const d=r.data||{}, f=d.funds||{total:0,cash:0}, L=d.loans||{}, R=d.requests||{}, P=d.payroll||{}, E=d.expenses_pending||0;
+  const hqNeg=Number(f.hq_cash)||0; if(hqNeg<0){ f.total=(Number(f.total)||0)-hqNeg; f.cash=(Number(f.cash)||0)-hqNeg; f.hq_cash=0; }
   const pct = f.total>0 ? Math.max(0,Math.min(100,f.cash/f.total*100)) : 0;
   const paid=(P.imelipwa&&P.imelipwa.net)||0, unpaid=((P.rasimu&&P.rasimu.net)||0)+((P.kwa_hr&&P.kwa_hr.net)||0)+((P.inasubiri_ceo&&P.inasubiri_ceo.net)||0)+((P.imeidhinishwa&&P.imeidhinishwa.net)||0)+((P.imehakikiwa&&P.imehakikiwa.net)||0);
   const top=alerts.filter(a=>a.severity!=='low').slice(0,3);
@@ -1157,11 +1159,11 @@ async function bmCash(){
       ${regs.length?regs.map(x=>`<div class="row"><span class="l">${bmE(x.name)}<br><span style="font-size:11px">${x.has_count?'Pesa Usiku ya '+bmE(x.as_of):'Bado hakuna Pesa Usiku'}</span></span><span class="v">${bmN(x.cash)}</span></div>`).join(''):'<div class="empty">Hakuna mkoa.</div>'}
       ${bmRow('<b>Jumla ya mikoa</b>','<b>'+bmN(d.regions_total)+'</b>')}</div>
     ${H?`<div class="bx-panel"><div class="t">Cash ya Makao Makuu (inajitegemea)</div>
-      <div class="bm-big ${Number(H.balance)<0?'bad':''}">${bmN(H.balance)}</div>
+      <div class="bm-big">${bmN(Math.max(0,Number(H.balance)||0))}</div>
       ${bmRow('Jumla iliyoingia (mtaji, nyongeza ya CEO, ada, pesa kutoka mikoani)',bmN(H.total_in))}
       ${bmRow('Jumla iliyotoka (mishahara, matumizi, ongezeko kwa mikoa, faida)',bmN(H.total_out))}
       ${bmRow('Pesa ya matumizi (ada + nyongeza ya CEO)',bmN(H.pool))}</div>
-      <div class="bx-panel">${bmRow('<b>Jumla ya cash ya kampuni</b>','<b>'+bmN(d.total)+'</b>')}</div>`:''}
+      <div class="bx-panel">${bmRow('<b>Jumla ya cash ya kampuni</b>','<b>'+bmN((Number(d.regions_total)||0)+Math.max(0,Number(H&&H.balance)||0))+'</b>')}</div>`:''}
     ${bad.length?`<div class="bx-alert"><div class="t" style="color:var(--red)">Shida: ada ${bad.length} haijakamilika</div><div class="m">Ada isiyotumwa au isiyothibitishwa baada ya siku kuisha inaonekana hapa.</div></div>`:''}
     <div class="bx-panel"><div class="t">Ada kutoka mikoani${bad.length?bmPill('bm-no',bad.length+' shida'):''}</div>${bmAdaList(probs,hq)}</div>`;
 }
@@ -1254,7 +1256,7 @@ async function bmHq(){
   const by=m=>rows.filter(x=>x.s==='imepokelewa'&&x.m===m).reduce((s,x)=>s+Number(x.r||0),0);
   const njiani=rows.filter(x=>x.s==='inasubiri').reduce((s,x)=>s+Number(x.a||0),0);
   el.innerHTML=`<div class="bx-grid">
-      <div class="bx-mini"><div class="l">Cash ya Makao Makuu (daftari)</div><div class="v ${Number(ocb.balance)<0?'bad':'good'}">${bmN(ocb.balance)}</div></div>
+      <div class="bx-mini"><div class="l">Cash ya Makao Makuu (daftari)</div><div class="v good">${bmN(Math.max(0,Number(ocb.balance)||0))}</div></div>
       <div class="bx-mini"><div class="l">Njiani kutoka mikoani (ada + nyingine)</div><div class="v">${bmN(njiani)}</div></div>
       <div class="bx-mini"><div class="l">Imepokelewa: Taslimu</div><div class="v">${bmN(by('taslimu'))}</div></div>
       <div class="bx-mini"><div class="l">Imepokelewa: Benki</div><div class="v">${bmN(by('benki'))}</div></div>
