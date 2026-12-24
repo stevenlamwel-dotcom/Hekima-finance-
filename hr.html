@@ -230,7 +230,7 @@ addEventListener("beforeunload",show)})();</script>
       </div>
       <div class="field"><label>Makazi</label><input id="empResidence" placeholder="Mtaa, Kata, Wilaya"></div>
       <div class="field"><label>Msimamizi (Tupo Chini ya Kiongozi Gani)</label><select id="empSupervisor"><option value="">— Hakuna —</option></select></div>
-      <h3 style="margin:16px 0 10px;font-size:13.5px;color:var(--sub);">Nyaraka (zinahitajika kwa uthibitisho wa CEO)</h3>
+      <h3 style="margin:16px 0 10px;font-size:13.5px;color:var(--sub);">Nyaraka (ni lazima kwa HR; hiari kwa CEO)</h3>
       <div class="field"><label>Picha ya mfanyakazi</label><input id="empPhoto" type="file" accept="image/*"></div>
       <div class="field"><label>Nakala ya NIDA (picha au PDF)</label><input id="empIdFile" type="file" accept="image/*,application/pdf"></div>
       <div class="field"><label>Mkataba (PDF au picha)</label><input id="empContractFile" type="file" accept="image/*,application/pdf"></div>
@@ -561,21 +561,24 @@ async function addEmployee(){
   if(agent_code && !region_code && HR_REGIONS.length>1){ msg.textContent='Chagua mkoa wa agent'; msg.className='msg err'; return; }
   const wf = await wfReady();
   const eid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : null;
+  let ceoDone = false;
   const base = { full_name, phone, email, position, department, hire_date, base_salary, national_id, agent_code, region_code, residence, supervisor_id, contract_type, contract_start, contract_end, contract_notes };
   if(wf && eid){
     const ph = document.getElementById('empPhoto').files[0], idf = document.getElementById('empIdFile').files[0], cf = document.getElementById('empContractFile').files[0];
-    if(!ph || !idf || !cf){ msg.textContent='Pakia picha, nakala ya NIDA na mkataba.'; msg.className='msg err'; return; }
-    msg.textContent='Inapakia nyaraka...'; msg.className='msg';
+    let isCeo = false; try{ const t = await sb.rpc('current_top_management'); isCeo = !t.error && t.data===true; }catch(e){}
+    if(!isCeo && (!ph || !idf || !cf)){ msg.textContent='Pakia picha, nakala ya NIDA na mkataba.'; msg.className='msg err'; return; }
+    msg.textContent='Inahifadhi...'; msg.className='msg';
     const up = async (f, name)=>{ const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''); const path=eid+'/'+name+'.'+ext; const r=await sb.storage.from('employee-files').upload(path,f,{upsert:true,contentType:f.type||undefined}); if(r.error) throw r.error; return path; };
-    try{ base.photo_url=await up(ph,'photo'); base.id_file_path=await up(idf,'nida'); base.contract_file_path=await up(cf,'contract'); }catch(ex){ msg.textContent='Imeshindwa kupakia: '+ex.message; msg.className='msg err'; return; }
+    try{ if(ph) base.photo_url=await up(ph,'photo'); if(idf) base.id_file_path=await up(idf,'nida'); if(cf) base.contract_file_path=await up(cf,'contract'); }catch(ex){ msg.textContent='Imeshindwa kupakia: '+ex.message; msg.className='msg err'; return; }
     base.id = eid;
     const r = await sb.rpc('hr_register_employee', { p: base });
     if(r.error){ msg.textContent = r.error.message; msg.className='msg err'; return; }
+    if(isCeo){ const d = await sb.rpc('ceo_decide_employee', { p_id: r.data || eid, p_approve: true }); ceoDone = !d.error; }
   } else {
     const { error } = await sb.from('hr_employees').insert([Object.assign({ status:'active' }, base)]);
     if(error){ msg.textContent = error.message; msg.className='msg err'; return; }
   }
-  msg.textContent = wf ? 'Imetumwa kwa CEO kuthibitishwa.' : 'Imehifadhiwa.'; msg.className='msg ok';
+  msg.textContent = (wf && !ceoDone) ? 'Imetumwa kwa CEO kuthibitishwa.' : 'Imehifadhiwa.'; msg.className='msg ok';
   ['empPhoto','empIdFile','empContractFile'].forEach(function(i){ var x=document.getElementById(i); if(x) x.value=''; });
   ['empName','empPhone','empEmail','empPosition','empSalary','empNatId','empAgentCode','empResidence','empContractStart','empContractEnd','empContractNotes'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('empContractType').value='';
