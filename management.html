@@ -513,6 +513,14 @@ addEventListener("beforeunload",show)})();</script>
       </div>
       <div class="msg" id="mkMsg"></div>
     </div>
+    <div class="card" id="mhCard" style="display:none;">
+      <h3>Hamisha taarifa za mkoa</h3>
+      <p style="font-size:12.5px;color:var(--sub);margin:-4px 0 10px;">Combine yote pamoja na mawakala huhamia mkoa mwingine. Mkoa unaopokea lazima uwe mtupu.</p>
+      <div class="field"><label>Kutoka</label><select id="mhFrom"></select></div>
+      <div class="field"><label>Kwenda</label><select id="mhTo"></select></div>
+      <button class="btn" id="mhBtn" onclick="mhMove()">Hamisha taarifa</button>
+      <div class="msg" id="mhMsg"></div>
+    </div>
     <div class="card">
       <h3>Mawakala na mikoa yao</h3>
       <div id="mkAgents" style="font-size:13px;color:var(--sub);">Inapakia...</div>
@@ -2443,6 +2451,8 @@ async function mkLoad(){
   if(rg.error){ document.getElementById('mkList').innerHTML='<span style="color:var(--red)">'+mkE(rg.error.message)+'</span>'; return; }
   MK_REGIONS=rg.data||[];
   document.getElementById('mkList').innerHTML=MK_REGIONS.length?MK_REGIONS.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);color:var(--text);"><span><b>'+mkE(r.name)+'</b> <span style="color:var(--sub)">('+mkE(r.code)+')</span></span><span style="font-size:11px;font-weight:700;color:'+(r.active?'var(--green)':'var(--sub)')+'">'+(r.active?'Inatumika':'Imezimwa')+'</span></div>').join(''):'Hakuna mkoa bado.';
+  document.getElementById('mhCard').style.display=MK_IS_CEO?'':'none';
+  ['mhFrom','mhTo'].forEach(function(id){ const el=document.getElementById(id); el.innerHTML='<option value="">Chagua mkoa</option>'; MK_REGIONS.filter(r=>r.active||id==='mhFrom').forEach(r=>el.add(new Option(r.name,r.code))); });
   await mkLoadAgents();
 }
 async function mkLoadAgents(){
@@ -2451,6 +2461,22 @@ async function mkLoadAgents(){
   if(ag.error){ box.innerHTML='<span style="color:var(--red)">'+mkE(ag.error.message)+'</span>'; return; }
   const opts=sel=>'<option value="">Haijapangiwa</option>'+MK_REGIONS.filter(r=>r.active||r.code===sel).map(r=>'<option value="'+mkE(r.code)+'"'+(r.code===sel?' selected':'')+'>'+mkE(r.name)+'</option>').join('');
   box.innerHTML=(ag.data||[]).length?(ag.data||[]).map(a=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);color:var(--text);"><span><b>'+mkE(a.name||a.code)+'</b> <span style="color:var(--sub)">('+mkE(a.code)+')</span></span><select '+(MK_IS_CEO?'':'disabled ')+'onchange="mkAssign(\''+mkE(a.code)+'\',this)" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12.5px;max-width:50%;">'+opts(a.region_code||'')+'</select></div>').join(''):'Hakuna mawakala bado.';
+}
+async function mhMove(){
+  const f=document.getElementById('mhFrom'), t=document.getElementById('mhTo'), b=document.getElementById('mhBtn');
+  if(!f.value||!t.value||f.value===t.value){ mkMsg('mhMsg','Chagua mikoa miwili tofauti.',false); return; }
+  const fn=f.options[f.selectedIndex].text, tn=t.options[t.selectedIndex].text, args={p_kutoka:f.value,p_kwenda:t.value};
+  b.disabled=true; mkMsg('mhMsg','Inakagua...');
+  try{
+    const pre=await sb.rpc('ceo_hamisha_mkoa',args);
+    if(pre.error) throw pre.error;
+    const d=pre.data||{};
+    if(!confirm('Hamisha kutoka '+fn+' kwenda '+tn+'?\n\nMawakala: '+(d.mikopo_agents||0)+'\nHesabu za Combine: '+(d.combine_counts||0)+'\nMatumizi: '+(d.combine_matumizi||0)+'\n\n'+fn+' itabaki tupu.')){ mkMsg('mhMsg',''); return; }
+    const r=await sb.rpc('ceo_hamisha_mkoa',Object.assign({p_tekeleza:true},args));
+    if(r.error) throw r.error;
+    await mkLoad(); mkMsg('mhMsg','Taarifa zimehamia '+tn+'.',true);
+  }catch(e){ mkMsg('mhMsg','Imeshindwa: '+(e.message||e),false); }
+  finally{ b.disabled=false; }
 }
 async function mkAdd(){
   if(!MK_IS_CEO){ mkMsg('mkMsg','Ni CEO pekee anayeweza kuongeza mkoa.',false); return; }

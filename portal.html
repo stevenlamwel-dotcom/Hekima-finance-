@@ -323,45 +323,107 @@ addEventListener("beforeunload",show)})();</script>
 <div class="hk-wm" aria-hidden="true"></div>
 
 <div class="auth-gate" id="authGate">
-  <div class="auth-loading" id="authLoading">Loading...</div>
-  <div class="lg-brand" aria-hidden="false">
-    <img class="lg-logo" onerror="this.style.display='none'" src="assets/hekima-logo.png" alt="Hekima Finance">
-    <div class="lg-sub">Uwezo wa Fedha, Maendeleo ya Kesho</div>
-    <div class="lg-line"></div>
-    <div class="lg-h">Karibu kwenye Mfumo wa Hekima Finance</div>
-    <p class="lg-p">Dhibiti mikopo, wateja, malipo na taarifa zote za kifedha kwa urahisi na usalama.</p>
-    <div class="lg-feats">
-      <div class="lg-f"><span class="lg-ic">&#128101;</span><span>Usimamizi<br>wa Wateja</span></div>
-      <div class="lg-f"><span class="lg-ic">&#128196;</span><span>Mikopo na<br>Malipo</span></div>
-      <div class="lg-f"><span class="lg-ic">&#128202;</span><span>Ripoti za<br>Kifedha</span></div>
-      <div class="lg-f"><span class="lg-ic">&#128274;</span><span>Usalama<br>wa Data</span></div>
+  <div class="lg-card">
+    <i class="lg-ball b1" aria-hidden="true"></i><i class="lg-ball b2" aria-hidden="true"></i><i class="lg-ball b3" aria-hidden="true"></i><i class="lg-ball b4" aria-hidden="true"></i>
+    <div class="lg-brand">
+      <img class="lg-logo" onerror="this.style.display='none'" src="assets/hekima-emblem.png" alt="Nembo ya Hekima Finance">
+      <div class="lg-title">KARIBU</div>
+      <div class="lg-name">HEKIMA FINANCE</div>
+      <p class="lg-p">Uwezo wa Fedha, Maendeleo ya Kesho.<span> Dhibiti mikopo, wateja na malipo kwa urahisi na usalama.</span></p>
     </div>
-  </div>
-  <div class="login-box" id="loginBox" style="display:none">
-    <img class="lg-card-logo" onerror="this.style.display='none'" src="assets/hekima-logo.png" alt="Hekima Finance">
-    <div class="login-greeting" id="loginGreeting">Habari</div>
-    <h2>Karibu Tena</h2>
-    <p>Tafadhali ingiza maelezo yako ili kuendelea.</p>
-    <label class="login-label" for="loginEmail">Barua pepe</label>
-    <div class="login-field">
-      <svg class="fico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7l9 6 9-6M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/></svg>
-      <input class="login-input" id="loginEmail" type="email" placeholder="jina@hekimafinance.co.tz">
+    <div class="lg-side">
+      <div class="auth-loading" id="authLoading">Loading...</div>
+      <div class="login-box" id="loginBox" style="display:none">
+        <div class="login-greeting" id="loginGreeting">Habari</div>
+        <h2>Ingia</h2>
+        <p class="lg-intro">Ingiza maelezo yako ili kuendelea</p>
+        <label class="lg-sr" for="loginEmail">Barua pepe</label>
+        <div class="login-field"><svg class="fico" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M3 22a9 8 0 0 1 18 0z"/></svg><input class="login-input" id="loginEmail" type="email" placeholder="Barua pepe" autocomplete="username"></div>
+        <label class="lg-sr" for="loginPass">Nywila</label>
+        <div class="login-field"><svg class="fico" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg><input class="login-input" id="loginPass" type="password" placeholder="Nywila" autocomplete="current-password">
+          <button type="button" class="pw-eye" id="pwEyeBtn" onclick="togglePwVisibility();this.textContent=document.getElementById('loginPass').type==='text'?'FICHA':'ONYESHA'">ONYESHA</button></div>
+        <div class="lg-row">
+          <label><input type="checkbox" onclick="lgSoon();return false"> Nikumbuke</label>
+          <a href="mailto:stevenlamwel@gmail.com">Umesahau nywila?</a>
+        </div>
+        <button class="login-btn" onclick="doLogin()">Ingia</button>
+        <div class="login-err" id="loginErr"></div>
+        <div class="lg-or">au</div>
+        <button type="button" class="lg-other" onclick="lgSoon()">Ingia kwa njia nyingine</button>
+        <div class="lg-new">Huna akaunti? <button type="button" onclick="lgSoon()">Wasiliana na msimamizi</button></div>
+        <div id="lgSoon" role="status"></div>
+      </div>
     </div>
-    <label class="login-label" for="loginPass">Nywila</label>
-    <div class="login-field">
-      <svg class="fico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      <input class="login-input" id="loginPass" type="password" placeholder="••••••••">
-      <button type="button" class="pw-eye" id="pwEyeBtn" onclick="togglePwVisibility()" aria-label="Onyesha nywila">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
-    </div>
-    <button class="login-btn" onclick="doLogin()">Ingia</button>
-    <div class="login-err" id="loginErr"></div>
-    <div class="login-help"><a href="mailto:stevenlamwel@gmail.com">Umesahau nywila? Wasiliana na msimamizi</a></div>
   </div>
   <div class="login-foot">Hekima Finance &middot; Iringa, Tanzania</div>
 </div>
-
+<script>function lgSoon(){var e=document.getElementById('lgSoon');e.textContent='Inakuja hivi karibuni';clearTimeout(e._t);e._t=setTimeout(function(){e.textContent=''},2500)}</script>
+<style id="lgStyle">
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+#authGate:not([style*="none"]){display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;min-height:100vh;min-height:100dvh;background:radial-gradient(circle at 50% 45%,#1b6fbd,#0b4680)!important;padding:0!important;font-family:Poppins,system-ui,sans-serif;}
+#authGate *{box-sizing:border-box;font-family:Poppins,system-ui,sans-serif;}
+#authGate .lg-card{position:relative;overflow:hidden;width:100%;max-width:460px;flex:1 0 auto;background:#fff;}
+#authGate .lg-ball{position:absolute;border-radius:50%;background:linear-gradient(200deg,#1e70c2,#0b4279);pointer-events:none;}
+#authGate .b1{width:520px;height:520px;left:50%;margin-left:-345px;top:-268px;}
+#authGate .b2{width:140px;height:140px;right:-52px;top:28px;background:linear-gradient(200deg,#2a82d4,#0b4279);}
+#authGate .b3{width:100px;height:100px;left:-22px;top:212px;}
+#authGate .b4{width:150px;height:150px;right:-70px;bottom:-85px;}
+#authGate .lg-brand{position:relative;display:block!important;flex:none!important;min-width:0!important;max-width:none!important;height:240px;padding:28px 16px 0!important;text-align:center;color:#fff;}
+#authGate .lg-logo{display:block;width:72px!important;height:72px;object-fit:contain;background:#fff;border-radius:18px;padding:6px;margin:0 auto 12px!important;}
+#authGate .lg-title{font-size:30px;font-weight:700;letter-spacing:2px;line-height:1.2;}
+#authGate .lg-name{font-size:16px;font-weight:600;}
+#authGate .lg-p{font-size:11px;margin:8px 0 0!important;color:#fff!important;display:block!important;line-height:1.7;}
+#authGate .lg-p span{display:none;}
+#authGate .lg-side{position:relative;padding:20px 30px 36px;background:#fff;border-radius:36px 36px 0 0;box-shadow:0 -10px 30px rgba(0,20,60,.3);}
+#authGate .auth-loading{color:#555;text-align:center;position:static;}
+#authGate .login-box{width:100%;max-width:330px;margin:0 auto!important;padding:0!important;background:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important;text-align:left;}
+#authGate .login-greeting{display:none;}
+#authGate h2{font-size:32px!important;font-weight:600;color:#333!important;margin:0!important;}
+#authGate .lg-intro{font-size:11px;color:#666!important;margin:0 0 14px!important;}
+#authGate .lg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+#authGate .login-field{display:flex!important;align-items:center;gap:12px!important;height:50px;margin:0 0 16px!important;padding:0 14px!important;background:#f1f3f4!important;border:2px solid transparent!important;border-radius:5px!important;box-shadow:none!important;}
+#authGate .login-field:focus-within{border-color:#10497f!important;}
+#authGate .login-field .fico{color:#333!important;}
+#authGate .login-input{flex:1;min-width:0;width:100%;height:100%;border:0!important;background:transparent!important;color:#222!important;font-size:16px!important;padding:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important;outline:none;}
+#authGate .pw-eye{position:static!important;transform:none!important;opacity:1!important;width:auto;background:none!important;border:0!important;padding:8px 0;font-size:12px;font-weight:600;color:#10497f!important;cursor:pointer;}
+#authGate .lg-row{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#555;margin:0 0 14px;}
+#authGate .lg-row input{width:auto;margin:0 5px 0 0;vertical-align:-2px;}
+#authGate .lg-row label{color:#555;margin:0;}
+#authGate a,#authGate .lg-new button{color:#10497f!important;font-weight:600;text-decoration:none;}
+#authGate .login-btn,#authGate .lg-other{display:block;width:100%;height:48px;margin:0!important;padding:0!important;border-radius:6px!important;font-size:15px;font-weight:600;cursor:pointer;}
+#authGate .login-btn{background:#10497f!important;color:#fff!important;border:0!important;}
+#authGate .login-btn:hover{background:#0b3a66!important;}
+#authGate .lg-other{background:#fff!important;color:#444!important;border:2px solid #555!important;font-size:14px;}
+#authGate .login-err{min-height:14px;margin:6px 0!important;font-size:12px;color:#b03a2e;text-align:center;}
+#authGate .lg-or{display:flex;align-items:center;gap:12px;font-size:11px;color:#666;margin:0 0 8px;}
+#authGate .lg-or:before,#authGate .lg-or:after{content:"";flex:1;height:1px;background:#999;}
+#authGate .lg-new{font-size:11.5px;color:#555;margin-top:16px;text-align:center;}
+#authGate .lg-new button{background:none;border:0;padding:4px 0;cursor:pointer;font-size:11.5px;width:auto;}
+#authGate #lgSoon{min-height:18px;font-size:12px;color:#10497f;font-weight:600;text-align:center;margin-top:4px;}
+#authGate .login-foot{position:static!important;width:100%;padding:10px;background:#fff;color:#888!important;font-size:11px;text-align:center;}
+#authGate:not([style*="none"]){position:relative;z-index:5;}
+body:has(#authGate:not([style*="none"])) .hk-wm{display:none!important;}
+#authGate .login-field .fico{transform:none!important;align-self:center;margin:0!important;}
+#authGate .b4{display:none;}
+@media(max-width:899px),(max-height:619px){#authGate .b1{display:none;}#authGate .lg-brand{background:linear-gradient(200deg,#1e70c2,#0b4279);padding-bottom:36px!important;height:276px;margin-bottom:-36px;}#authGate .lg-side{box-shadow:0 -8px 22px rgba(0,20,60,.25);}#authGate .b3{top:196px;z-index:0;}}
+@media(min-width:900px) and (min-height:620px){
+#authGate .lg-card{flex:none;width:1000px;max-width:none;height:580px;margin:auto;border-radius:22px;box-shadow:0 30px 60px rgba(0,20,60,.35);}
+#authGate .b1{width:734px;height:734px;left:-223px;margin:0;top:-228px;}
+#authGate .b2{width:246px;height:246px;left:244px;right:auto;top:296px;background:linear-gradient(200deg,#1e70c2,#0b4279);}
+#authGate .b3{width:262px;height:262px;left:-73px;top:348px;}
+#authGate .b4{display:block;width:226px;height:226px;right:-113px;bottom:auto;top:385px;}
+#authGate .lg-brand{position:absolute;left:92px;top:46px;width:370px;height:auto;padding:0!important;text-align:left;}
+#authGate .lg-logo{width:62px!important;height:62px;margin:0 0 26px!important;}
+#authGate .lg-title{font-size:44px;letter-spacing:1px;}
+#authGate .lg-name{font-size:23px;margin-top:8px;}
+#authGate .lg-p{font-size:12px;margin-top:16px!important;}
+#authGate .lg-p span{display:inline;}
+#authGate .lg-side{position:absolute;left:563px;top:36px;width:315px;padding:0;border-radius:0;box-shadow:none;}
+#authGate .login-foot{background:none;color:rgba(255,255,255,.75)!important;}
+#authGate .lg-card+.login-foot{margin-bottom:6px;}
+}
+@media(min-width:900px) and (max-width:1039px) and (min-height:620px){#authGate .lg-card{zoom:.88}}
+</style>
 <div id="appContent" style="display:none">
 <div class="wrap">
 
@@ -623,6 +685,14 @@ addEventListener("beforeunload",show)})();</script>
     </a>
   </div>
     
+  </div>
+  <div id="reportScreen" style="display:none;max-width:720px;margin:0 auto;padding:14px;">
+    <style>#rwKpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rw-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:8px}#rwKpis .rw-card{margin:0}.rw-card small{display:block;color:var(--sub);font-size:11.5px}.rw-row{display:flex;justify-content:space-between;gap:10px}.rw-late{color:var(--red,#c62828)}#rwFind{box-sizing:border-box;width:100%;margin:14px 0 10px;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:15px}</style>
+    <h2>Ripoti Yangu</h2>
+    <div id="rwState"></div>
+    <div id="rwKpis"></div>
+    <input id="rwFind" placeholder="Tafuta mteja..." hidden>
+    <div id="rwList"></div>
   </div>
   <div id="historyScreen" style="display:none;">
     <div class="hk-hide" style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px;">
@@ -987,7 +1057,7 @@ async function refreshMiamalaItem(){
 }
 function applyScreen(name){
   const show=(id,on)=>{ const el=document.getElementById(id); if(el) el.style.display = on ? 'block' : 'none'; };
-  show('homeScreen', name==='home'); show('idaraScreen', name==='idara'); show('loansMenuScreen', name==='loans'); show('updatesScreen', name==='updates'); show('historyScreen', name==='history'); show('capitalScreen', name==='capital');
+  show('homeScreen', name==='home'); show('idaraScreen', name==='idara'); show('loansMenuScreen', name==='loans'); show('updatesScreen', name==='updates'); show('historyScreen', name==='history'); if(name==='history'){ renderHistFilters(); loadHistory(HIST_FILTER); } show('reportScreen', name==='report'); if(name==='report' && window.loadReport) window.loadReport(); show('capitalScreen', name==='capital');
   { const ol=document.getElementById('onlineList'); if(ol && name!=='home') ol.style.display='none'; }
   if(name==='loans' && typeof applyLoansPermissions==='function') applyLoansPermissions();
   if(name==='updates' || name==='loans') refreshMiamalaItem();
@@ -1057,35 +1127,52 @@ async function loadOnline(){
 let HIST_FILTER=null, HIST_ROWS=[];
 const HIST_ACT={insert:'Ongeza',update:'Badilisha',delete:'Futa'};
 const HIST_TBL={mikopo_clients:'Mteja',mikopo_loans:'Mkopo',mikopo_payments:'Malipo',employee_debts:'Deni / Mkopo wa mfanyakazi',payroll_runs:'Mishahara',office_cash_ledger:'Pesa ya ofisi',expense_requests:'Matumizi',hr_payroll:'Malipo ya mishahara',refund_submissions:'Refund',debt_guarantors:'Mdhamini'};
-function showHistory(){ setScreen('history'); renderHistFilters(); loadHistory(HIST_FILTER); }
+function showHistory(){ setScreen('history'); }
+let HIST_MWEZI='', HIST_Q='', HIST_SEQ=0;
+const HIST_TABO=[[null,'Zote'],['combine','Combine'],['balance','Balance'],['mikopo','Mikopo'],['ripoti','Ripoti'],['nyingine','Nyingine']];
+Object.assign(HIST_TBL,{combine_agent_entries:'Hesabu ya wakala',combine_counts:'Hesabu ya Combine',combine_matumizi:'Matumizi ya Combine',combine_handover:'Makabidhiano',combine_diff_resolutions:'Tofauti ya Combine',miamala_requests:'Ombi la miamala',balance_matumizi:'Matumizi',balance_punguzo:'Punguzo',ceo_ongezeko_log:'Ongezeko',region_transfers:'Uhamisho wa mkoa',ops_reports:'Ripoti ya Operations',staff_reports:'Ripoti ya siku',hr_employees:'Mfanyakazi',regions:'Mkoa'});
 function renderHistFilters(){
-  const opts=[[null,'Zote'],['delete','Futa'],['update','Badilisha'],['insert','Ongeza']];
-  document.getElementById('historyFilters').innerHTML = opts.map(([v,l])=>{
-    const on = (HIST_FILTER===v);
+  const box=document.getElementById('historyFilters');
+  const inp='box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13px;';
+  box.innerHTML = HIST_TABO.map(([v,l])=>{
+    const on=(HIST_FILTER===v);
     return `<button onclick="setHistFilter(${v===null?'null':"'"+v+"'"})" style="padding:6px 12px;border-radius:14px;border:1px solid var(--border);background:${on?'#cc9c24':'var(--panel)'};color:${on?'#231603':'var(--text)'};font-size:12px;font-weight:700;cursor:pointer;">${l}</button>`;
-  }).join('');
+  }).join('') + `<div style="display:flex;gap:6px;width:100%;"><input type="month" value="${HIST_MWEZI}" onchange="HIST_MWEZI=this.value;loadHistory(HIST_FILTER)" style="${inp}"><input id="histQ" placeholder="Tafuta" oninput="HIST_Q=this.value;drawHistory()" style="${inp}flex:1;min-width:0;"></div>`;
+  document.getElementById('histQ').value=HIST_Q;
 }
 function setHistFilter(v){ HIST_FILTER=v; renderHistFilters(); loadHistory(v); }
-function histEsc(v){ return String(v==null?'':v).replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function histEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function histWho(r){ return r.changed_by_email || 'Mfumo'; }
-async function loadHistory(filter){
+let HIST_MORE=false;
+async function loadHistory(filter, more){
   const list=document.getElementById('historyList'), det=document.getElementById('historyDetail');
   det.style.display='none'; list.style.display='block';
-  list.innerHTML='<div style="color:var(--sub);font-size:12px;">Inapakia...</div>';
-  const {data,error}=await sb.rpc('history_list',{p_action:filter, p_limit:200});
+  const seq=++HIST_SEQ;
+  if(!more){ HIST_ROWS=[]; list.innerHTML='<div style="color:var(--sub);font-size:12px;">Inapakia...</div>'; }
+  const {data,error}=await sb.rpc('historia_kazi',{p_kundi:filter, p_mwezi:HIST_MWEZI?HIST_MWEZI+'-01':null, p_offset:HIST_ROWS.length, p_limit:20});
+  if(seq!==HIST_SEQ) return;
   if(error){ list.innerHTML='<div style="color:#e2645a;font-size:12px;">'+histEsc(error.message)+'</div>'; return; }
-  HIST_ROWS=data||[];
-  if(!HIST_ROWS.length){ list.innerHTML='<div style="color:var(--sub);font-size:12px;padding:12px 0;">Hakuna historia bado.</div>'; return; }
-  let html='', day='';
+  HIST_ROWS=HIST_ROWS.concat(data||[]); HIST_MORE=(data||[]).length===20;
+  drawHistory();
+}
+function drawHistory(){
+  const list=document.getElementById('historyList'), q=HIST_Q.trim().toLowerCase();
+  let html='', month='';
   HIST_ROWS.forEach((r,i)=>{
-    const d=new Date(r.created_at);
-    const dl=d.toLocaleDateString('sw-TZ',{day:'2-digit',month:'short',year:'numeric'});
-    if(dl!==day){ day=dl; html+=`<div style="font-size:11px;color:var(--sub);padding:10px 0 4px;">${dl}</div>`; }
-    const col = r.action==='delete'?'#e2645a':(r.action==='update'?'#cc9c24':'#008454');
-    html+=`<div onclick="openHistDetail(${i})" style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:6px;cursor:pointer;">
-      <div style="display:flex;justify-content:space-between;"><b style="color:${col};">${HIST_ACT[r.action]||r.action} · ${histEsc(HIST_TBL[r.table_name]||r.table_name)}</b><span style="font-size:11px;color:var(--sub);">${d.toLocaleTimeString('sw-TZ',{hour:'2-digit',minute:'2-digit'})}</span></div>
-      <div style="font-size:11px;color:var(--sub);">${histEsc(histWho(r))}</div></div>`;
+    const d=new Date(r.created_at), o=r.new_data||r.old_data||{};
+    const what=HIST_TBL[r.table_name]||r.table_name;
+    const extra=[o.full_name||o.jina||o.name, o.agent_code, o.region_code, o.work_date].filter(Boolean).join(' · ');
+    const kiasi=o.kiasi??o.amount??o.jumla;
+    if(q && !(what+' '+extra+' '+(kiasi??'')+' '+histWho(r)).toLowerCase().includes(q)) return;
+    const m=d.toLocaleDateString('sw-TZ',{month:'long',year:'numeric'});
+    if(m!==month){ month=m; html+=`<div style="font-size:11px;color:var(--sub);padding:10px 0 4px;">${m}</div>`; }
+    const col=r.action==='delete'?'#e2645a':(r.action==='update'?'#cc9c24':'#008454');
+    html+=`<div onclick="openHistDetail(${i})" style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;">
+      <div style="min-width:0;"><b style="font-size:13px;">${histEsc(what)}</b><div style="font-size:11px;color:var(--sub);">${d.toLocaleDateString('sw-TZ',{day:'2-digit',month:'short'})} ${d.toLocaleTimeString('sw-TZ',{hour:'2-digit',minute:'2-digit'})}${extra?' · '+histEsc(extra):''}</div></div>
+      <div style="text-align:right;font-size:13px;">${kiasi!=null?histEsc(Number(kiasi).toLocaleString('en-US')):''}<div style="font-size:11px;color:${col};">${HIST_ACT[r.action]||r.action}</div></div></div>`;
   });
+  if(!html) html='<div style="color:var(--sub);font-size:12px;padding:12px 0;">Hakuna historia.</div>';
+  if(HIST_MORE) html+='<button onclick="loadHistory(HIST_FILTER,true)" style="width:100%;padding:10px;border-radius:14px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;">Onyesha zaidi</button>';
   list.innerHTML=html;
 }
 function histFields(obj){
@@ -1374,6 +1461,53 @@ setTimeout(function(){
   var l=document.getElementById('authLoading'), b=document.getElementById('loginBox'), g=document.getElementById('authGate');
   if(l && l.style.display!=='none' && g && g.style.display!=='none'){ l.style.display='none'; if(b) b.style.display='block'; }
 },8000);
+</script>
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf = n => Number(n || 0).toLocaleString('en-US');
+const DAY = 86400000;
+const late = l => Date.now() > Date.parse(l.d_kamilisha) + DAY;
+const baki = l => Math.max(0, Number(l.jumla) - (l.mikopo_payments || []).reduce((s,p) => s + Number(p.kiasi), 0));
+let ROWS = [];
+function draw(){
+  const q = $('rwFind').value.trim().toLowerCase();
+  $('rwList').innerHTML = ROWS.filter(r => r.name.toLowerCase().includes(q)).map(r =>
+    `<div class="rw-card"><div class="rw-row"><b>${esc(r.name)}</b><b class="${r.late?'rw-late':''}">${nf(r.bal)}</b></div>
+     <small>${r.late ? 'Amepitiliza muda' : 'Yupo ndani ya muda'} · Mwisho: ${esc(r.due)}</small></div>`).join('');
+}
+async function load(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session) return;
+  ROWS = []; $('rwState').textContent = 'Inapakia...'; $('rwKpis').innerHTML = ''; $('rwList').innerHTML = '';
+  const me = await sb.from('mikopo_profiles').select('agent_code,active').eq('id', session.user.id).single();
+  if(me.error || !me.data.active || !me.data.agent_code){ $('rwState').textContent = 'Akaunti hii haijaunganishwa na agent.'; return; }
+  const { data, error } = await sb.from('mikopo_clients').select('*, mikopo_loans(*, mikopo_payments(*))').eq('agent_code', me.data.agent_code);
+  if(error){ $('rwState').textContent = 'Hitilafu: ' + error.message; return; }
+  let total = 0, overdue = 0, clients = 0;
+  (data || []).forEach(c => {
+    const open = (c.mikopo_loans || []).filter(l => baki(l) > 1);
+    if(open.length) clients++;
+    open.forEach(l => {
+      const bal = baki(l), isLate = late(l);
+      total += bal; if(isLate) overdue += bal;
+      ROWS.push({ name: c.jina || c.name || c.full_name || c.maarufu || '—', bal, late: isLate, due: l.d_kamilisha || '—' });
+    });
+  });
+  ROWS.sort((a,b) => (b.late - a.late) || (b.bal - a.bal));
+  const k = (label, val, cls='') => `<div class="rw-card"><small>${label}</small><b class="${cls}">${val}</b></div>`;
+  $('rwKpis').innerHTML = k('Wateja wenye deni', clients) + k('Mikopo inayoendelea', ROWS.length)
+    + k('Deni lililobaki', nf(total)) + k('Lililopitiliza muda', nf(overdue), 'rw-late');
+  $('rwState').textContent = ROWS.length ? '' : 'Huna mkopo unaodaiwa kwa sasa.';
+  $('rwFind').hidden = !ROWS.length;
+  draw();
+}
+$('rwFind').oninput = draw;
+let busy = false;
+window.loadReport = async function(){ if(busy) return; busy = true; try{ await load(); } finally{ busy = false; } };
+window.showReport = function(){ setScreen('report'); };
+})();
 </script>
 </body>
 </html>

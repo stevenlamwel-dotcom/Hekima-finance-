@@ -1134,7 +1134,17 @@ async function bmMikoa(){
     ${regs.length?regs.map(x=>{ const m=x.mtaji||{}, c=x.cash||{}; return `<div class="bm-row" onclick="bmOpen('${bmE(x.code)}')"><div><div class="bm-n">${bmE(x.name)}${bmBal(x)}${bmSt(x.status)}${x.ada_problems?bmPill('bm-no','Ada: shida'):''}${x.matumizi_pending?bmPill('bm-wn','Matumizi '+x.matumizi_pending):''}</div><div class="bm-s">Cash ${bmN(c.amount)} · Safi ${bmN(m.safi)} · Chafu ${bmN(m.chafu)} · Mawakala ${bmN(x.agents)} · Wateja ${bmN(m.wateja)}</div></div><div class="bm-v">${bmN(m.jumla)} ›</div></div>`; }).join(''):'<div class="empty">Hakuna mkoa unaoruhusiwa kuona.</div>'}
     </div><div id="bmAccess"></div><div id="bmAdaAccess"></div>`;
   if(ROLE==='super'){ bmAccess(); bmAdaAccess(); }
+  bmPending('bx-mikoa');
 }
+async function bmPending(id){
+  if(!bmCan()) return;
+  const r=await sb.from('combine_day_status').select('region_code,work_date').eq('status','imewasilishwa').order('work_date');
+  const el=$(id); if(r.error||!el) return;
+  const old=el.querySelector('.bm-pending'); if(old) old.remove();
+  if(!(r.data||[]).length) return;
+  el.insertAdjacentHTML('afterbegin',`<div class="bx-panel bm-pending"><div class="t">Zinazosubiri uthibitisho wako</div>${r.data.map(x=>`<div class="bm-row" onclick="bmOpenDay('${bmE(x.region_code)}','${bmE(x.work_date)}')"><div class="bm-n">${bmE(BM.names[x.region_code]||x.region_code)} · ${bmE(x.work_date)}</div></div>`).join('')}</div>`);
+}
+function bmOpenDay(code,date){ BM.region=code; BM.tab='ukaguzi'; $('hDate').value=date; onDateChange(); bxShow('region'); }
 function bmOpen(code){ BM.region=code; BM.tab='ukaguzi'; bxShow('region'); }
 
 /* ---- Balance ya mkoa ---- */
@@ -1172,7 +1182,7 @@ async function bmRegion(){
     </div>
     <div class="bm-sub">${[['ukaguzi','UKAGUZI'],['cash','CASH'],['ada','ADA'],['mawakala','MAWAKALA'],['ongezeko','ONGEZEKO'],['matumizi','MATUMIZI'],['punguzo','PUNGUZO']].map(t=>`<button data-t="${t[0]}" class="${BM.tab===t[0]?'on':''}" onclick="bmTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
     <div id="bmBody"></div>`;
-  bmBody();
+  bmBody(); bmPending('bx-region');
 }
 function bmTab(t){ BM.tab=t; document.querySelectorAll('.bm-sub button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); bmBody(); }
 async function bmBody(){
@@ -1184,7 +1194,7 @@ async function bmBody(){
     const eq=(l,v,sign)=>`<div class="bm-eq"><span class="m">${l}</span><span>${sign||''}${bmN(v)}</span></div>`;
     const act=(d.status==='imewasilishwa'&&bmCan())?`<div class="bx-panel"><div class="t">Ukaguzi wako</div>
       <textarea id="bmNote" class="bx-in" rows="2" style="width:100%" placeholder="${d.all_ok?'Maelezo (hiari)':'Maelezo ya kila tofauti (lazima ili kufunga siku)'}"></textarea>
-      <div class="bm-btns"><button class="btn wide" onclick="bmClose()">Wasilisha na Hifadhi (funga siku)</button><button class="bm-alt" onclick="bmReturn()">Rudisha kwa Combine</button></div>
+      <div class="bm-btns"><button class="btn wide" onclick="bmClose()">✓ Thibitisha (funga Combine)</button><button class="bm-alt" onclick="bmReturn()">✕ Kataa (rudisha kwa Combine)</button></div>
       <div class="msg" id="bmMsg"></div></div>`:'';
     box.innerHTML=`<div class="bx-panel"><div class="t">Ukaguzi wa siku</div>${checks}</div>${act}
       <details class="bx-panel"><summary style="cursor:pointer;font-weight:800;font-size:13px">Mahesabu ya cash ya siku</summary><div style="margin-top:8px">

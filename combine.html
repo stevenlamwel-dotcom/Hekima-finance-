@@ -1280,22 +1280,7 @@ setInterval(()=>{ if(!DIRTY && !LOADING && CUR_DATE && !document.hidden && ROLE)
   };
   function history(){
     var box=document.getElementById('hkHist'); if(!box) return;
-    sb.from('combine_agent_entries').select('work_date,agent_code,ada,chenji,hali,d10000,d5000,d2000,d1000,d500,d200,d100,d50').eq('section','mawakala').then(function(res){
-      if(res.error){ box.innerHTML='<div class="hkH2" style="padding:12px;color:#b03a2e;">'+res.error.message+'</div>'; return; }
-      var g={};
-      (res.data||[]).filter(function(r){return inReg(r.agent_code);}).forEach(function(r){
-        var k=r.work_date; if(!g[k]) g[k]={d:k,agents:0,marejesho:0,ada:0,chenji:0,ok:0,all:0};
-        var m=DEN.reduce(function(s,d){return s+d*(Number(r['d'+d])||0);},0);
-        g[k].agents++; g[k].marejesho+=m; g[k].ada+=Number(r.ada)||0; g[k].chenji+=Number(r.chenji)||0;
-        g[k].all++; if(r.hali==='imethibitishwa') g[k].ok++;
-      });
-      var days=Object.keys(g).sort().reverse().slice(0,10);
-      var rows=days.map(function(k){ var x=g[k];
-        var st = x.ok===x.all ? 'Imethibitishwa' : 'Inasubiri';
-        return '<div class="hr"><span>'+x.d+'</span><span class="n">'+x.agents+' agents</span><span class="n">'+fmt(x.marejesho)+'</span><span class="n">'+fmt(x.ada+x.chenji)+'</span><span>'+st+'</span></div>';
-      }).join('');
-      box.innerHTML='<div style="font-weight:800;margin:6px 0;color:#001848;">Historia ya Combine</div><div class="hkH2"><div class="hr h"><span>TAREHE</span><span class="n">MAWAKALA</span><span class="n">MAREJESHO</span><span class="n">ADA + CHENJI</span><span>HALI</span></div>'+(rows||'<div class="hr"><span>Hakuna historia bado</span></div>')+'</div>';
-    });
+    box.innerHTML='<a href="portal.html#history" class="btn secondary" style="display:inline-block;text-decoration:none;">🕘 Historia</a>';
   }
   window.hkRefreshTop=function(){ topCards(); history(); };
   topCards(); history();
