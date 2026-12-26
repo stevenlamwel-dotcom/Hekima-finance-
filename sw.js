@@ -8,7 +8,7 @@
  *  - Maombi yote ya Supabase (login, database, rpc, storage) HAYAGUSWI: hayahifadhiwi kwenye cache kamwe.
  *  - Update inafuta cache za zamani za ganda la app tu; haigusi localStorage, settings, session wala database.
  */
-const VERSION = '2026-12-26.4';
+const VERSION = '2026-12-26.5';
 const CACHE = 'hf-shell-' + VERSION;
 
 const SHELL = [
@@ -68,6 +68,9 @@ self.addEventListener('fetch', (event) => {
 });
 
 async function fromShell(req) {
+  /* hekima-topbar.css/js hayapo tena lakini kurasa bado zinayaomba: jibu tupu papo hapo, usisubiri mtandao */
+  const t = req.url.match(/assets\/hekima-topbar\.(css|js)/);
+  if (t) return new Response('', { headers: { 'Content-Type': t[1] === 'css' ? 'text/css' : 'application/javascript' } });
   const cache = await caches.open(CACHE);
   const hit = await cache.match(req, { ignoreSearch: true });
   if (hit) return hit;
