@@ -3,9 +3,17 @@ if(window.__hkShell||document.querySelector('.auth-gate#authGate')&&!document.ge
 var P=location.pathname.split('/').pop()||'index.html';
 var ROLE={hr:false,top:false},CACHE={};
 function setOn(o){document.body.classList.toggle('hk-on',o);document.body.classList.toggle('hk-shell',o)}
-var items=[['Home','portal.html','home'],['FINANCE'],['Balance','balance.html','wallet'],['Combine','combine.html','calc'],['Updates','portal.html#updates','sync'],['HUMAN RESOURCE','','','hr'],['HR Management','hr.html','users','hr'],['OPERATIONS'],['Operations','operations.html','cog'],['MANAGEMENT','','','top'],['Management','management.html','building','top'],['AKAUNTI'],['Profile','portal.html#profile','user'],['Settings','#settings','sliders'],['Logout','#logout','logout']];
-var IC={'home': '🏠', 'wallet': '💰', 'calc': '🧮', 'sync': '📋', 'users': '🧑\u200d💼', 'cog': '⚙️', 'building': '🏢', 'user': '👤', 'sliders': '🛠️', 'logout': '🚪'};
-var FN={home:'showHome',updates:'showUpdates',history:'showHistory',profile:'openProfileModal',capital:'showCapital',idara:'showIdara'};
+var items=[['Home','portal.html','home'],['FINANCE'],['Balance','balance.html','wallet'],['Combine','combine.html','calc'],['Updates','portal.html#updates','sync'],['Historia','portal.html#history','history'],['Report','portal.html#report','report'],['HUMAN RESOURCE','','','hr'],['HR Management','hr.html','users','hr'],['OPERATIONS'],['Operations','operations.html','cog'],['MANAGEMENT','','','top'],['Management','management.html','building','top'],['AKAUNTI'],['Profile','portal.html#profile','user'],['Settings','#settings','sliders'],['Logout','#logout','logout']];
+var IC={'home': '🏠', 'wallet': '💰', 'calc': '🧮', 'sync': '📋', 'report': '📊', 'history': '🕘', 'users': '🧑\u200d💼', 'cog': '⚙️', 'building': '🏢', 'user': '👤', 'sliders': '🛠️', 'logout': '🚪'};
+var FN={home:'showHome',updates:'showUpdates',history:'showHistory',profile:'openProfileModal',capital:'showCapital',idara:'showIdara',report:'showReport'};
+var AGENT_OK=['portal.html','dashboard.html','index.html',''];
+function agentMode(on){
+ try{on?localStorage.setItem('hk_agent','1'):localStorage.removeItem('hk_agent')}catch(e){}
+ document.body.classList.toggle('hk-agent',on);
+ if(on&&AGENT_OK.indexOf(P)<0)location.replace('portal.html')}
+function agentCss(){
+ var h=['balance','combine','cust-list','refund','report.','reports','mkeka','operations','hr.','management','miamala-review'].map(function(n){return 'body.hk-agent a[href^="'+n+(n.slice(-1)=='.'?'html':'')+'"]'}).join(',');
+ document.head.appendChild(el('style',{},h+',body.hk-agent #hkDock,body.hk-agent #hkMore,body.hk-agent #hkSearch,body.hk-agent #hkSide .hk-sec,body.hk-agent #hkSet a{display:none!important}body:not(.hk-agent) #hkSide a[data-h="portal.html#report"]{display:none!important}'))}
 function el(t,a,h){var e=document.createElement(t);for(var k in a||{})e.setAttribute(k,a[k]);if(h!=null)e.innerHTML=h;return e}
 function goPortal(g){if(P=='portal.html'){var f=window[FN[g]];if(typeof f=='function'){f();return true}}
 if(g=='updates'){if(window.HkNav)HkNav.go('dashboard.html');else{sessionStorage.setItem('hk_go',g);location.href='portal.html'}return true}
@@ -25,10 +33,15 @@ items.forEach(function(i){
 side.querySelectorAll('[data-role]').forEach(function(n){n.style.display='none'});
 top.innerHTML='<button class="hk-ic hk-menu" id="hkMenu" aria-label="Menu">☰</button><div id="hkSearch"><input placeholder="Tafuta hapa..." autocomplete="off"><div class="hk-dd"></div></div><div style="position:relative"><button class="hk-ic hk-bell" id="hkBell" aria-label="Taarifa">'+BELL+'<span id="hkBadge"></span></button><div class="hk-dd" id="hkBellDd"><div class="hk-empty">Hakuna taarifa mpya.</div></div></div><div id="hkUser" role="button" aria-label="Wasifu wangu"><div id="hkAvatar">?</div><div class="hk-un"><b id="hkUN"></b><small id="hkUR"></small></div><span class="hk-un hk-chev">▾</span></div>';
 document.body.append(side,shade,top);
+agentCss();
+side.querySelectorAll('a').forEach(function(a){if(['Balance','Combine','HR Management','Operations','Management'].some(function(n){return a.textContent.indexOf(n)>=0}))a.setAttribute('data-noagent','1')});
+document.head.appendChild(el('style',{},'body.hk-agent #hkSide a[data-noagent]{display:none!important}'));
+try{if(localStorage.getItem('hk_agent'))agentMode(true)}catch(e){}
 var set=el('div',{id:'hkSet'},'<div class="hk-box"><h3>Settings</h3><button id="hkLang">Lugha (SW/EN)</button><button id="hkT_auto">Mandhari: Auto (kama kifaa)</button><button id="hkT_light">Mandhari: Mwanga</button><button id="hkT_dark">Mandhari: Giza</button><a href="portal.html#history" data-h="portal.html#history">Historia ya matukio</a><button id="hkClose">Funga</button></div>');document.body.appendChild(set);
 function close(){side.classList.remove('open');shade.classList.remove('open')}
 top.querySelector('#hkMenu').onclick=function(){side.classList.add('open');shade.classList.add('open')};shade.onclick=close;
 side.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;var h=a.dataset.h||'';
+ if(h=='#logout'){try{localStorage.removeItem('hk_agent')}catch(x){}}
  if(h=='#settings'){e.preventDefault();close();set.classList.add('open')}
  else if(h=='#logout'){e.preventDefault();try{sb.auth.signOut().then(function(){location.href='portal.html'})}catch(x){location.href='portal.html'}}
  else if(h=='portal.html'||h.indexOf('portal.html#')==0){e.preventDefault();close();goPortal(h.split('#')[1]||'home')}
@@ -65,6 +78,7 @@ sb.auth.getUser().then(function(x){var u=x&&x.data&&x.data.user;if(!u)return;var
  sb.from('hr_employees').select('full_name,position,department,photo_url').eq('email',em).maybeSingle().then(function(r){var d=r&&r.data;if(!d)return;if(d.full_name){av.textContent=d.full_name[0].toUpperCase();var un=document.getElementById('hkUN');if(un)un.textContent=d.full_name}
   var ur=document.getElementById('hkUR');if(ur&&(d.position||d.department))ur.textContent=[d.position,d.department].filter(Boolean).join(' · ');
   if(d.photo_url){var p=d.photo_url;if(!/^https?:/.test(p)){sb.storage.from('employee-files').createSignedUrl(p,3600).then(function(s){if(s&&s.data)av.innerHTML='<img src="'+s.data.signedUrl+'" alt="">'})}else av.innerHTML='<img src="'+p+'" alt="">'}}).catch(function(){})});
+sb.auth.getUser().then(function(x){var u=x&&x.data&&x.data.user;if(!u)return;sb.from('mikopo_profiles').select('role').eq('id',u.id).maybeSingle().then(function(r){if(r&&r.data)agentMode(r.data.role==='agent')});});
 sb.rpc('current_top_management').then(function(r){if(r&&r.data){ROLE.top=ROLE.hr=true;show('top');show('hr')}});
 sb.rpc('am_i_hr').then(function(r){if(r&&r.data){ROLE.hr=true;show('hr')}})}
 
