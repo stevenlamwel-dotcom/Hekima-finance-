@@ -1428,10 +1428,18 @@ function hoOpen(agent,sec){
   } else body=row('Kiasi kilichokabidhiwa',hoNf(x.amount));
   if(x.note) body+='<div class="ho-row"><span>Sababu</span><b style="max-width:65%;text-align:right">'+esc(x.note)+'</b></div>';
   const open=x.status==='inasubiri';
+  const rud = x.status==='imethibitishwa' && (DAYST==='wazi' || ROLE==='super' || IS_CEO);
   document.getElementById('hoBox').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:16px">'+esc(h.agent_name||agent)+' · '+HO_T[sec]+'</b>'+hoChip(x.status)+'</div>'
     +'<div class="sec-desc" style="margin:2px 0 8px">Kuhakiki tu. Huwezi kubadilisha chochote hapa.</div>'+body
-    +(open?'<div class="ho-btns"><button class="ok" onclick="hoDecide(\''+esc(agent)+'\',\''+sec+'\',true)">Thibitisha</button><button class="no" onclick="hoDecide(\''+esc(agent)+'\',\''+sec+'\',false)">Batilisha</button></div><div class="sec-desc" style="margin-top:8px">Batilisha inahitaji sababu. Agent atajaza upya na kukabidhi tena.</div>':'<div class="ho-btns"><button onclick="hoClose()">Funga</button></div>');
+    +(open?'<div class="ho-btns"><button class="ok" onclick="hoDecide(\''+esc(agent)+'\',\''+sec+'\',true)">Thibitisha</button><button class="no" onclick="hoDecide(\''+esc(agent)+'\',\''+sec+'\',false)">Batilisha</button></div><div class="sec-desc" style="margin-top:8px">Batilisha inahitaji sababu. Agent atajaza upya na kukabidhi tena.</div>':'<div class="ho-btns">'+(rud?'<button class="no" onclick="hoReopen(\''+esc(agent)+'\',\''+sec+'\')">Rudisha uthibitisho</button>':'')+'<button onclick="hoClose()">Funga</button></div>');
   document.getElementById('hoModal').classList.add('open');
+}
+async function hoReopen(agent,sec){
+  if(typeof DIRTY!=='undefined' && DIRTY){ alert('Una mabadiliko ambayo hujahifadhi. Bonyeza "Hifadhi siku" kwanza.'); return; }
+  const note=(prompt('Sababu ya kurudisha uthibitisho:')||'').trim(); if(!note) return;
+  const r=await sb.rpc('combine_handover_reopen',{p_agent:agent,p_date:CUR_DATE,p_section:sec,p_note:note});
+  if(r.error){ alert('Imeshindwa: '+r.error.message); return; }
+  hoClose(); await loadDay();
 }
 async function hoDecide(agent,sec,approve){
   if(typeof DIRTY!=='undefined' && DIRTY){ alert('Una mabadiliko ambayo hujahifadhi. Bonyeza "Hifadhi siku" kwanza, kisha uthibitishe.'); return; }
