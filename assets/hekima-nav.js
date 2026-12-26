@@ -164,3 +164,12 @@
 
   window.HkNav={ home:home, go:go, tabs:tabs, tab:tab };
 })();
+
+/* Login ni moja tu (portal.html): ukurasa mwingine ukiwa hauna mtumiaji, mpeleke huko badala ya kuonyesha login ya zamani */
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    if (/portal\.html$|\/(portal)?$/.test(location.pathname) || !document.getElementById('loginPass')) return;
+    var ipo = Object.keys(localStorage).some(function (k) { return /^sb-.+-auth-token$/.test(k); });
+    if (!ipo) location.replace('portal.html');
+  } catch (e) {}
+});
