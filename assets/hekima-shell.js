@@ -74,13 +74,21 @@ authPoll();startDK();pend();heroWatch();prefill()}
 function heroWatch(){if(P!='portal.html')return;var n=0,t=setInterval(function(){n++;var c=document.getElementById('homeCash');if(c){var hero=c.parentElement;if(hero)hero.style.display=(c.style.display=='none')?'none':'';var hn=document.getElementById('homeName'),hr=document.getElementById('homeRole');if(hn&&hn.textContent.trim()&&hn.textContent.trim()!='—'){var u=document.getElementById('hkUN'),r=document.getElementById('hkUR');if(u)u.textContent=hn.textContent;if(r&&hr&&hr.textContent.trim()!='—')r.textContent=hr.textContent}}if(n>30)clearInterval(t)},700)}
 function who(side){
 function show(r){side.querySelectorAll('[data-role="'+r+'"]').forEach(function(n){n.style.display=''})}
-sb.auth.getUser().then(function(x){var u=x&&x.data&&x.data.user;if(!u)return;var av=document.getElementById('hkAvatar'),em=u.email||'?';av.textContent=em[0].toUpperCase();
- sb.from('hr_employees').select('full_name,position,department,photo_url').eq('email',em).maybeSingle().then(function(r){var d=r&&r.data;if(!d)return;if(d.full_name){av.textContent=d.full_name[0].toUpperCase();var un=document.getElementById('hkUN');if(un)un.textContent=d.full_name}
+var hkUid=null;
+function hkUser(u){
+ if(!u||u.id===hkUid)return;hkUid=u.id;
+ (function(){var av=document.getElementById('hkAvatar'),em=u.email||'',k='hk_me_'+u.id,c={};try{c=JSON.parse(localStorage.getItem(k))||{}}catch(e){}
+ av.textContent=((c.n||em||'H')[0]).toUpperCase();if(c.n){var un0=document.getElementById('hkUN');if(un0)un0.textContent=c.n}
+ sb.from('hr_employees').select('full_name,position,department,photo_url').eq('email',em).maybeSingle().then(function(r){var d=r&&r.data;if(!d)return;if(d.full_name){try{localStorage.setItem(k,JSON.stringify({n:d.full_name}))}catch(e){}av.textContent=d.full_name[0].toUpperCase();var un=document.getElementById('hkUN');if(un)un.textContent=d.full_name}
   var ur=document.getElementById('hkUR');if(ur&&(d.position||d.department))ur.textContent=[d.position,d.department].filter(Boolean).join(' · ');
-  if(d.photo_url){var p=d.photo_url;if(!/^https?:/.test(p)){sb.storage.from('employee-files').createSignedUrl(p,3600).then(function(s){if(s&&s.data)av.innerHTML='<img src="'+s.data.signedUrl+'" alt="">'})}else av.innerHTML='<img src="'+p+'" alt="">'}}).catch(function(){})});
-sb.auth.getUser().then(function(x){var u=x&&x.data&&x.data.user;if(!u)return;sb.from('mikopo_profiles').select('role').eq('id',u.id).maybeSingle().then(function(r){if(r&&r.data)agentMode(r.data.role==='agent')});});
+  if(d.photo_url){var p=d.photo_url;if(!/^https?:/.test(p)){sb.storage.from('employee-files').createSignedUrl(p,3600).then(function(s){if(s&&s.data)av.innerHTML='<img src="'+s.data.signedUrl+'" alt="">'})}else av.innerHTML='<img src="'+p+'" alt="">'}}).catch(function(){})})();
+sb.from('mikopo_profiles').select('role').eq('id',u.id).maybeSingle().then(function(r){if(r&&r.data)agentMode(r.data.role==='agent')});
 sb.rpc('current_top_management').then(function(r){if(r&&r.data){ROLE.top=ROLE.hr=true;show('top');show('hr')}});
-sb.rpc('am_i_hr').then(function(r){if(r&&r.data){ROLE.hr=true;show('hr')}})}
+sb.rpc('am_i_hr').then(function(r){if(r&&r.data){ROLE.hr=true;show('hr')}})
+}
+/* inafanya kazi ukurasa unapofunguka NA mara tu mtu anapoingia (bila ku-reload) */
+sb.auth.onAuthStateChange(function(ev,s){if(s&&s.user)setTimeout(function(){hkUser(s.user)},0)});
+sb.auth.getSession().then(function(r){var s=r&&r.data&&r.data.session;if(s)hkUser(s.user)});}
 
 var PAGES=[['Home','home dashibodi nyumbani','portal.html#home',''],['Updates','updates maboresho finance','portal.html#updates',''],['Historia ya matukio','history historia matukio','portal.html#history',''],['Profile / Wasifu wangu','profile wasifu taarifa zangu','portal.html#profile',''],['Idara zetu','idara departments','portal.html#idara',''],['Mtaji wa CEO','mtaji capital ceo toa faida','portal.html#capital','top'],['Balance','balance cash mikopo matumizi mishahara faida','balance.html',''],['Combine','combine awamu hesabu','combine.html',''],['Client List (Wateja)','client list wateja customers mteja','cust-list.html',''],['Refund (Marejesho)','refund marejesho daily repayments','refund.html',''],['Dashboard','dashboard capital agents','dashboard.html',''],['Miamala review','miamala review','miamala-review.html',''],['HR: Wafanyakazi','hr wafanyakazi wasifu staff','hr.html','hr'],['HR: Mahudhurio','hr mahudhurio attendance','hr.html','hr'],['HR: Likizo','hr likizo leave','hr.html','hr'],['HR: Mishahara (Payroll)','hr mishahara payroll salary','hr.html','hr'],['HR: Utendaji','hr utendaji performance ripoti','hr.html','hr'],['Operations','operations ripoti ops','operations.html',''],['Management','management usimamizi','management.html','top'],['Wafanyakazi wapya (kukagua)','wapya kukagua thibitisha approve','management.html','top']];
 var GR=[{name:'Wateja',t:'mikopo_clients',ok:function(){return true},l:function(r){return r.maarufu||r.jina||r.name||r.full_name||''},s:function(r){return [r.maarufu?r.jina:'',r.simu||r.phone||r.namba_ya_simu,r.agent_code].filter(Boolean).join(' · ')},href:function(r){return 'cust-list.html#q='+encodeURIComponent(r.jina||r.name||r.full_name||'')}},
