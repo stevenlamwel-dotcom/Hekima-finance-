@@ -437,14 +437,14 @@ async function mtSave(){
 </script>
 
 <script>
-/* ======== Jumla ya pesa zote za ongezeko (kuanzia 23 Des 2026) ======== */
+/* ======== Jumla ya pesa zote za ongezeko (kuanzia 9 Des 2026 + start) ======== */
 async function ogLoad(){
   const el=$('bx-ongezeko'), r=await sb.rpc('balance_ongezeko_list');
   if(r.error){ el.innerHTML=bxErr(r.error); return; }
   const rows=r.data||[], by={}; rows.forEach(x=>by[x.region_name]=(by[x.region_name]||0)+Number(x.amount));
   el.innerHTML=`<div class="card"><h2>JUMLA YA ONGEZEKO</h2><b style="font-size:26px;color:var(--gold)">TZS ${bxN(rows.reduce((s,x)=>s+Number(x.amount),0))}</b>
-   <p class="sec-desc">Kuanzia 23 Des 2026</p>${Object.entries(by).map(([n,v])=>bxRow(bxEsc(n),bxN(v))).join('')}</div>
-  <div class="card"><h2>PESA ZILIZOINGIZWA</h2>${rows.length?rows.map(x=>`<div class="row"><span class="l">${bxEsc(x.region_name)}<div class="sec-desc">${bxEsc(x.work_date)} · ${x.section==='ongezeko1'?'Asubuhi':'Mchana'}</div></span><span class="v good">${bxN(x.amount)}</span></div>`).join(''):'<div class="empty">Bado hakuna ongezeko.</div>'}</div>`;
+   <p class="sec-desc">Kuanzia 9 Des 2026, pamoja na pesa ya start</p>${Object.entries(by).map(([n,v])=>bxRow(bxEsc(n),bxN(v))).join('')}</div>
+  <div class="card"><h2>PESA ZILIZOINGIZWA</h2>${rows.length?rows.map(x=>`<div class="row"><span class="l">${bxEsc(x.region_name)}<div class="sec-desc">${bxEsc(x.work_date)} · ${x.section==='start'?'Pesa ya start':x.section==='ongezeko1'?'Asubuhi':'Mchana'}</div></span><span class="v good">${bxN(x.amount)}</span></div>`).join(''):'<div class="empty">Bado hakuna ongezeko.</div>'}</div>`;
 }
 </script>
 
