@@ -3,7 +3,8 @@ if(window.__hkShell||document.querySelector('.auth-gate#authGate')&&!document.ge
 var P=location.pathname.split('/').pop()||'index.html';
 var ROLE={hr:false,top:false},CACHE={};
 function setOn(o){document.body.classList.toggle('hk-on',o);document.body.classList.toggle('hk-shell',o)}
-var items=[['Home','portal.html','home'],['FINANCE'],['Balance','balance.html','wallet'],['Combine','combine.html','calc'],['Updates','portal.html#updates','sync'],['Historia','portal.html#history','history'],['Report','portal.html#report','report'],['HUMAN RESOURCE','','','hr'],['HR Management','hr.html','users','hr'],['OPERATIONS'],['Operations','operations.html','cog'],['MANAGEMENT','','','top'],['Management','management.html','building','top'],['AKAUNTI'],['Profile','portal.html#profile','user'],['Usalama (PIN)','#usalama','lock'],['Settings','#settings','sliders'],['Logout','#logout','logout']];
+function secLabel(){try{return localStorage.getItem('hekima_lang')=='sw'?'Usalama':'Security'}catch(e){return 'Usalama'}}
+var items=[['Home','portal.html','home'],['FINANCE'],['Balance','balance.html','wallet'],['Combine','combine.html','calc'],['Updates','portal.html#updates','sync'],['Historia','portal.html#history','history'],['Report','portal.html#report','report'],['HUMAN RESOURCE','','','hr'],['HR Management','hr.html','users','hr'],['OPERATIONS'],['Operations','operations.html','cog'],['MANAGEMENT','','','top'],['Management','management.html','building','top'],['AKAUNTI'],['Profile','portal.html#profile','user'],[secLabel(),'#usalama','lock'],['Settings','#settings','sliders'],['Logout','#logout','logout']];
 var IC={'home': '🏠', 'wallet': '💰', 'calc': '🧮', 'sync': '📋', 'report': '📊', 'history': '🕘', 'users': '🧑\u200d💼', 'cog': '⚙️', 'building': '🏢', 'user': '👤', 'sliders': '🛠️', 'lock': '🔒', 'logout': '🚪'};
 var FN={home:'showHome',updates:'showUpdates',history:'showHistory',profile:'openProfileModal',capital:'showCapital',idara:'showIdara',report:'showReport'};
 var AGENT_OK=['portal.html','dashboard.html','index.html',''];
@@ -51,7 +52,7 @@ side.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)retu
 set.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.dataset.h){e.preventDefault();set.classList.remove('open');goPortal(a.dataset.h.split('#')[1])}else if(e.target==set)set.classList.remove('open')});
 document.getElementById('hkClose').onclick=function(){set.classList.remove('open')};
 top.querySelector('#hkUser').onclick=function(){goPortal('profile')};
-document.getElementById('hkLang').onclick=function(){if(typeof toggleLang=='function')toggleLang();else{var c=localStorage.getItem('hekima_lang')||'en';localStorage.setItem('hekima_lang',c=='en'?'sw':'en');location.reload()}};
+document.getElementById('hkLang').onclick=function(){setTimeout(function(){var a=side.querySelector('a[data-h="#usalama"]');if(a)a.innerHTML='<span>'+IC.lock+'</span>'+secLabel()},50);if(typeof toggleLang=='function')toggleLang();else{var c=localStorage.getItem('hekima_lang')||'en';localStorage.setItem('hekima_lang',c=='en'?'sw':'en');location.reload()}};
 function rs(m){return m=='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):m}
 function mark(){var m=localStorage.getItem('hekima_theme_mode')||'';['auto','light','dark'].forEach(function(k){var b=document.getElementById('hkT_'+k);if(b){b.style.fontWeight=k==m?'700':'400';b.style.borderColor=k==m?'#f5b800':''}})}
 function setMode(m){localStorage.setItem('hekima_theme_mode',m);var r=rs(m);try{if(typeof applyTheme=='function')applyTheme(r);else throw 0}catch(e){document.documentElement.setAttribute('data-theme',r);localStorage.setItem('hekima_theme',r)}mark()}

@@ -10,7 +10,7 @@ function show(kind,title,fields,btn,submit,links){
   box=document.createElement('div');
   box.style.cssText='position:fixed;inset:0;z-index:2147483640;background:#001030;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
   var h='<form style="background:#fff;color:#001848;border-radius:16px;padding:22px;width:100%;max-width:320px;font-family:system-ui,sans-serif"><h3 style="margin:0 0 12px">'+title+'</h3>';
-  fields.forEach(function(f){var pin=f[0]!='pw';h+='<input name="'+f[0]+'" type="password" placeholder="'+f[1]+'" '+(pin?'inputmode="numeric" maxlength="6" autocomplete="off"':'autocomplete="current-password"')+' required style="display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:10px;background:#fff;color:#001848">'});
+  fields.forEach(function(f){var pin=f[0]!='pw';h+='<input name="'+f[0]+'" type="password" placeholder="'+f[1]+'" '+(pin?'inputmode="numeric" maxlength="4" autocomplete="off"':'autocomplete="current-password"')+' required style="display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:10px;background:#fff;color:#001848">'});
   h+='<div data-msg style="color:#c0392b;font-size:14px;min-height:20px"></div><button style="width:100%;padding:12px;border:0;border-radius:10px;background:#1565e8;color:#fff;font-size:16px">'+btn+'</button>';
   (links||[]).forEach(function(l,i){h+='<a href="#" data-l="'+i+'" style="display:block;text-align:center;margin-top:12px;color:#1565e8">'+l[0]+'</a>'});
   box.innerHTML=h+'</form>';document.body.appendChild(box);
@@ -25,14 +25,14 @@ function home(){location.href='portal.html'}
 function back(){return GATED?['Rudi Home',home]:['Funga',close]}
 function done(){close();if(GATED)location.reload()}
 function ask(){
-  show('gate','Weka PIN',[['pin','PIN ya tarakimu 6']],'Fungua',function(v){
+  show('gate','Weka PIN',[['pin','PIN ya tarakimu 4']],'Fungua',function(v){
     return rpc('hk_pin_verify',{p_pin:v.pin}).then(function(d){if(!d.ok)return d.msg;done()})},
     [['Nimesahau PIN',function(){setPin(false)}],back()]);
 }
 /* hasOld=true: kubadili kwa PIN ya zamani. false: kuweka mpya kwa password */
 function setPin(hasOld){
-  show('set',hasOld?'Badili PIN':'Weka PIN mpya',[hasOld?['old','PIN ya zamani']:['pw','Password ya account yako'],['a','PIN mpya (tarakimu 6)'],['b','Rudia PIN mpya']],'Hifadhi',function(v){
-    if(!/^\d{6}$/.test(v.a))return 'PIN iwe tarakimu 6';
+  show('set',hasOld?'Badili PIN':'Weka PIN mpya',[hasOld?['old','PIN ya zamani']:['pw','Password ya account yako'],['a','PIN mpya (tarakimu 4)'],['b','Rudia PIN mpya']],'Hifadhi',function(v){
+    if(!/^\d{4}$/.test(v.a))return 'PIN iwe tarakimu 4';
     if(v.a!==v.b)return 'PIN hazilingani';
     var first=hasOld?Promise.resolve(null):client().auth.getSession().then(function(r){
       return client().auth.signInWithPassword({email:r.data.session.user.email,password:v.pw})});
