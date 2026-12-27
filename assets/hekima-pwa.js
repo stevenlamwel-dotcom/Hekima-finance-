@@ -104,9 +104,7 @@
     '#hkOffBar{position:fixed;top:0;left:0;right:0;z-index:2147483500;background:#7a1f26;color:#fff;font:600 12px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;padding:7px 12px;padding-top:calc(7px + env(safe-area-inset-top,0px));text-align:center;display:none}' +
     'html.hk-offline #hkOffBar{display:block}html.hk-offline body{padding-top:calc(34px + env(safe-area-inset-top,0px))}' +
     '#hkToast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483600;max-width:88vw;background:#001848;color:#fff;border:1px solid #cc9c24;border-radius:12px;padding:10px 14px;font:600 13px/1.4 system-ui,sans-serif;display:none;text-align:center}' +
-    '#hkUpd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483400;background:var(--panel,#fff);color:var(--text,#001848);border:1px solid #cc9c24;border-radius:14px;padding:12px 14px;font:500 13px/1.45 system-ui,sans-serif;display:none;max-width:520px;margin:0 auto}' +
-    'html.hk-offline #hkUpd{top:calc(44px + env(safe-area-inset-top,0px))}' +
-    '#hkUpd b,#hkIns b{display:block;font-size:14px;margin-bottom:2px}' +
+    '#hkIns b{display:block;font-size:14px;margin-bottom:2px}' +
     '.hkbtn{border:0;border-radius:10px;padding:9px 14px;font:700 13px system-ui,sans-serif;cursor:pointer}.hkbtn.p{background:#cc9c24;color:#231603}.hkbtn.g{background:transparent;color:var(--muted,#51606c)}' +
     '#hkIns{margin:12px 14px 0;position:relative;background:var(--panel,#fff);color:var(--text,#001848);border:1px solid var(--border,#dfe4ec);border-left:4px solid #cc9c24;border-radius:14px;padding:12px 38px 12px 14px;font:500 12.5px/1.45 system-ui,sans-serif;display:none}' +
     '#hkIns .x{position:absolute;top:6px;right:8px;background:none;border:0;font-size:20px;line-height:1;color:var(--muted,#51606c);cursor:pointer}' +
@@ -325,43 +323,54 @@
     refreshInstall();
   }
 
-  /* ---------- Update ---------- */
-  var applying = false, reloaded = false;
-  var t0 = Date.now();
-  function showUpdate(worker) {
-    if (!isStandalone()) {
-      /* Browser: hakuna kadi. Mtumiaji akirefresh tab, toleo jipya linaingia lenyewe (mara moja, ukurasa ukiwa umefunguka sasa hivi
-       * na hajaanza kuandika wala kugusa kitu, kwa hiyo hakuna kazi inayopotea). */
-      if (!lastTouch && Date.now() - t0 < 20000) { applying = true; try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { applying = false; } }
-      return;
-    }
-    var u = $('hkUpd');
-    if (!u) { u = document.createElement('div'); u.id = 'hkUpd'; u.setAttribute('role', 'alert'); document.body.appendChild(u); }
-    u.innerHTML = '<b>' + T('Toleo jipya la HEKIMA FINANCE lipo', 'A new version of HEKIMA FINANCE is available') + '</b>' +
-      '<div style="margin-bottom:10px">' + T('Hifadhi kazi uliyoanza, kisha bonyeza Sasisha. Taarifa zako zote zinabaki salama.', 'Finish what you are doing, then tap Update. All your data stays safe.') + '</div>' +
-      '<div style="display:flex;gap:8px"><button class="hkbtn p" type="button" id="hkUpdGo">' + T('Sasisha sasa', 'Update now') + '</button><button class="hkbtn g" type="button" id="hkUpdLater">' + T('Baadaye', 'Later') + '</button></div>';
-    u.style.display = 'block';
-    $('hkUpdGo').onclick = function () { applying = true; $('hkUpdGo').disabled = true; try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { location.reload(); } };
-    $('hkUpdLater').onclick = function () { u.style.display = 'none'; };
+  /* ---------- Update: inafanyika PEKEE pale app inapofunguliwa, yenyewe, bila banner ---------- */
+  var applying = false, reloaded = false, t0 = Date.now(), opening = false, box = null, giveUp = null;
+  try { opening = !sessionStorage.getItem('hk_opened'); sessionStorage.setItem('hk_opened', '1'); } catch (e) {}
+  function canUpdateNow() { return opening && !lastTouch && Date.now() - t0 < 15000; }
+  function progress(p) {
+    if (!box) return;
+    box.querySelector('i').style.width = p + '%';
+    box.querySelector('small').textContent = p + '%';
   }
-  function trackWorker(reg) {
-    if (reg.waiting && navigator.serviceWorker.controller) ready(function () { showUpdate(reg.waiting); });
-    reg.addEventListener('updatefound', function () {
-      var nw = reg.installing; if (!nw) return;
-      nw.addEventListener('statechange', function () { if (nw.state === 'installed' && navigator.serviceWorker.controller) ready(function () { showUpdate(nw); }); });
+  function hideBox() { clearTimeout(giveUp); if (box) box.remove(); box = null; }
+  function showBox() {
+    if (box) return;
+    box = document.createElement('div');
+    box.setAttribute('role', 'status');
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#001030;color:#fff;display:flex;align-items:center;justify-content:center;padding:32px;font:600 16px system-ui,sans-serif';
+    box.innerHTML = '<div style="width:100%;max-width:300px"><div style="height:14px;border:1px solid #2b3f7a;border-radius:9px;overflow:hidden">' +
+      '<i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#00e5f5,#3d4ff5);transition:width .25s"></i></div>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:10px"><span>' + T('Inasasisha\u2026', 'Updating\u2026') + '</span><small style="font:inherit">0%</small></div></div>';
+    document.body.appendChild(box);
+    /* Mtandao mbaya: usikwame, endelea na toleo la zamani */
+    giveUp = setTimeout(function () { applying = false; hideBox(); }, 30000);
+  }
+  function apply(worker) {
+    applying = true; progress(100);
+    try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { applying = false; hideBox(); }
+  }
+  function follow(nw) {
+    if (!nw || !navigator.serviceWorker.controller || !canUpdateNow()) return;
+    ready(function () {
+      showBox();
+      var done = false;
+      function state() {
+        if (done) return;
+        if (nw.state === 'installed') { done = true; apply(nw); }
+        else if (nw.state === 'redundant') { done = true; hideBox(); }
+      }
+      nw.addEventListener('statechange', state); state();
     });
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (applying && !reloaded) { reloaded = true; location.reload(); } });
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
-        trackWorker(reg);
-        var check = function () { if (!isOffline()) reg.update().catch(function () {}); };
-        setTimeout(check, 3000);
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
-        setInterval(check, 30 * 60 * 1000);
-      }).catch(function () {});
-    });
+    navigator.serviceWorker.addEventListener('message', function (e) { var d = e.data || {}; if (d.type === 'PROGRESS') progress(d.pct); });
+    if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      follow(reg.waiting || reg.installing);
+      reg.addEventListener('updatefound', function () { follow(reg.installing); });
+      if (!isOffline()) reg.update().catch(function () {});
+    }).catch(function () {});
   }
 
   window.HkPwa = { isOffline: isOffline, enterOfflineHome: enterOfflineHome, install: installNow };
