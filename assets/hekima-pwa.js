@@ -370,6 +370,16 @@
       follow(reg.waiting || reg.installing);
       reg.addEventListener('updatefound', function () { follow(reg.installing); });
       if (!isOffline()) reg.update().catch(function () {});
+      /* Simu mara nyingi haifungi app kabisa. Ukirudi baada ya dakika 1 ukiwa Home (hakuna fomu), ni kama umefungua upya */
+      var hiddenAt = 0;
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+        var screen = document.body && document.body.getAttribute('data-screen');
+        if (!IS_HOME || (screen && screen !== 'home') || !hiddenAt || Date.now() - hiddenAt < 60000 || isOffline()) return;
+        opening = true; lastTouch = 0; t0 = Date.now();
+        follow(reg.waiting || reg.installing);
+        reg.update().catch(function () {});
+      });
     }).catch(function () {});
   }
 
