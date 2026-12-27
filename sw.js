@@ -8,7 +8,7 @@
  *  - Maombi yote ya Supabase (login, database, rpc, storage) HAYAGUSWI: hayahifadhiwi kwenye cache kamwe.
  *  - Update inafuta cache za zamani za ganda la app tu; haigusi localStorage, settings, session wala database.
  */
-const VERSION = '2026-12-26.6';
+const VERSION = '2026-12-27.1';
 const CACHE = 'hf-shell-' + VERSION;
 
 const SHELL = [
@@ -16,7 +16,7 @@ const SHELL = [
   'reports.html', 'report.html', 'mkeka.html', 'cust-list.html', 'operations.html', 'hr.html',
   'management.html', 'miamala-review.html',
   'assets/hekima-brand.css', 'assets/hekima-shell.css', 'assets/hekima-shell.js', 'assets/hekima-nav.js',
-  'assets/hekima-mkeka.js', 'assets/hekima-pwa.js',
+  'assets/hekima-mkeka.js', 'assets/hekima-pwa.js', 'assets/hekima-pin.js',
   'assets/hekima-logo.png', 'assets/hekima-emblem.png', 'assets/hekima-watermark.png',
   'assets/splash-emblem.png', 'assets/splash-name.png',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png',
