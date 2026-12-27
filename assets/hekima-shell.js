@@ -3,8 +3,8 @@ if(window.__hkShell||document.querySelector('.auth-gate#authGate')&&!document.ge
 var P=location.pathname.split('/').pop()||'index.html';
 var ROLE={hr:false,top:false},CACHE={};
 function setOn(o){document.body.classList.toggle('hk-on',o);document.body.classList.toggle('hk-shell',o)}
-var items=[['Home','portal.html','home'],['FINANCE'],['Balance','balance.html','wallet'],['Combine','combine.html','calc'],['Updates','portal.html#updates','sync'],['Historia','portal.html#history','history'],['Report','portal.html#report','report'],['HUMAN RESOURCE','','','hr'],['HR Management','hr.html','users','hr'],['OPERATIONS'],['Operations','operations.html','cog'],['MANAGEMENT','','','top'],['Management','management.html','building','top'],['AKAUNTI'],['Profile','portal.html#profile','user'],['Settings','#settings','sliders'],['Logout','#logout','logout']];
-var IC={'home': '🏠', 'wallet': '💰', 'calc': '🧮', 'sync': '📋', 'report': '📊', 'history': '🕘', 'users': '🧑\u200d💼', 'cog': '⚙️', 'building': '🏢', 'user': '👤', 'sliders': '🛠️', 'logout': '🚪'};
+var items=[['Home','portal.html','home'],['FINANCE'],['Balance','balance.html','wallet'],['Combine','combine.html','calc'],['Updates','portal.html#updates','sync'],['Historia','portal.html#history','history'],['Report','portal.html#report','report'],['HUMAN RESOURCE','','','hr'],['HR Management','hr.html','users','hr'],['OPERATIONS'],['Operations','operations.html','cog'],['MANAGEMENT','','','top'],['Management','management.html','building','top'],['AKAUNTI'],['Profile','portal.html#profile','user'],['Usalama (PIN)','#usalama','lock'],['Settings','#settings','sliders'],['Logout','#logout','logout']];
+var IC={'home': '🏠', 'wallet': '💰', 'calc': '🧮', 'sync': '📋', 'report': '📊', 'history': '🕘', 'users': '🧑\u200d💼', 'cog': '⚙️', 'building': '🏢', 'user': '👤', 'sliders': '🛠️', 'lock': '🔒', 'logout': '🚪'};
 var FN={home:'showHome',updates:'showUpdates',history:'showHistory',profile:'openProfileModal',capital:'showCapital',idara:'showIdara',report:'showReport'};
 var AGENT_OK=['portal.html','dashboard.html','index.html',''];
 function agentMode(on){
@@ -33,6 +33,7 @@ items.forEach(function(i){
 side.querySelectorAll('[data-role]').forEach(function(n){n.style.display='none'});
 top.innerHTML='<button class="hk-ic hk-menu" id="hkMenu" aria-label="Menu">☰</button><div id="hkSearch"><input placeholder="Tafuta hapa..." autocomplete="off"><div class="hk-dd"></div></div><div style="position:relative"><button class="hk-ic hk-bell" id="hkBell" aria-label="Taarifa">'+BELL+'<span id="hkBadge"></span></button><div class="hk-dd" id="hkBellDd"><div class="hk-empty">Hakuna taarifa mpya.</div></div></div><div id="hkUser" role="button" aria-label="Wasifu wangu"><div id="hkAvatar">?</div><div class="hk-un"><b id="hkUN"></b><small id="hkUR"></small></div><span class="hk-un hk-chev">▾</span></div>';
 document.body.append(side,shade,top);
+if(!window.HkPin&&!document.querySelector('script[src="assets/hekima-pin.js"]'))document.head.appendChild(el('script',{src:'assets/hekima-pin.js'}));
 agentCss();
 side.querySelectorAll('a').forEach(function(a){if(['Balance','Combine','HR Management','Operations','Management'].some(function(n){return a.textContent.indexOf(n)>=0}))a.setAttribute('data-noagent','1')});
 document.head.appendChild(el('style',{},'body.hk-agent #hkSide a[data-noagent]{display:none!important}'));
@@ -42,7 +43,8 @@ function close(){side.classList.remove('open');shade.classList.remove('open')}
 top.querySelector('#hkMenu').onclick=function(){side.classList.add('open');shade.classList.add('open')};shade.onclick=close;
 side.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;var h=a.dataset.h||'';
  if(h=='#logout'){try{localStorage.removeItem('hk_agent')}catch(x){}}
- if(h=='#settings'){e.preventDefault();close();set.classList.add('open')}
+ if(h=='#usalama'){e.preventDefault();close();if(window.HkPin)HkPin.open()}
+ else if(h=='#settings'){e.preventDefault();close();set.classList.add('open')}
  else if(h=='#logout'){e.preventDefault();try{sb.auth.signOut().then(function(){location.href='portal.html'})}catch(x){location.href='portal.html'}}
  else if(h=='portal.html'||h.indexOf('portal.html#')==0){e.preventDefault();close();goPortal(h.split('#')[1]||'home')}
  else if(/\.html(#.*)?$/.test(h)&&h.split('#')[0]!=P){e.preventDefault();close();if(window.HkNav)HkNav.go(h);else location.href=h}});
