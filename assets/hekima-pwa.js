@@ -324,15 +324,45 @@
   }
 
   /* ---------- Update: inafanyika PEKEE pale app inapofunguliwa, yenyewe, bila banner ---------- */
+  var AWAY = 3 * 60 * 1000;
+  function restart() {
+    try { ['hk_opened', 'hk_splash_seen', 'hk_pin_ok'].forEach(function (k) { sessionStorage.removeItem(k); }); localStorage.removeItem('hk_away'); } catch (e) {}
+    location.replace('portal.html');
+  }
+  function backFromAway() {
+    var t = 0;
+    try { t = +localStorage.getItem('hk_away') || 0; localStorage.removeItem('hk_away'); } catch (e) {}
+    return t && Date.now() - t >= AWAY;
+  }
+  if (window === window.top && isStandalone() && FILE !== 'index.html' && FILE !== '') {
+    var resumed = false;
+    try { resumed = !!sessionStorage.getItem('hk_opened'); } catch (e) {}
+    if (backFromAway() && resumed) restart();
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') { try { localStorage.setItem('hk_away', String(Date.now())); } catch (e) {} }
+      else if (backFromAway()) restart();
+    });
+  }
+
+  var bootDone, cover = null;
+  window.HkBoot = new Promise(function (r) { bootDone = r; });
+  function booted() { if (cover) cover.remove(); cover = null; bootDone(); }
   var applying = false, reloaded = false, t0 = Date.now(), opening = false, box = null, giveUp = null;
   try { opening = !sessionStorage.getItem('hk_opened'); sessionStorage.setItem('hk_opened', '1'); } catch (e) {}
+  if (opening && !isOffline() && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    cover = document.createElement('div');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:2147483645;background:#001030';
+    document.documentElement.appendChild(cover);
+    /* sekunde 2: kama hakuna jibu, app inaendelea; update inasubiri ufunguzi unaofuata */
+    setTimeout(function () { if (!box && !applying) { opening = false; booted(); } }, 2000);
+  } else booted();
   function canUpdateNow() { return opening && !lastTouch && Date.now() - t0 < 15000; }
   function progress(p) {
     if (!box) return;
     box.querySelector('i').style.width = p + '%';
     box.querySelector('small').textContent = p + '%';
   }
-  function hideBox() { clearTimeout(giveUp); if (box) box.remove(); box = null; }
+  function hideBox() { clearTimeout(giveUp); if (box) box.remove(); box = null; booted(); }
   function showBox() {
     if (box) return;
     box = document.createElement('div');
@@ -341,7 +371,7 @@
     box.innerHTML = '<div style="width:100%;max-width:300px"><div style="height:14px;border:1px solid #2b3f7a;border-radius:9px;overflow:hidden">' +
       '<i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#00e5f5,#3d4ff5);transition:width .25s"></i></div>' +
       '<div style="display:flex;justify-content:space-between;margin-top:10px"><span>' + T('Inasasisha\u2026', 'Updating\u2026') + '</span><small style="font:inherit">0%</small></div></div>';
-    document.body.appendChild(box);
+    document.documentElement.appendChild(box);
     /* Mtandao mbaya: usikwame, endelea na toleo la zamani */
     giveUp = setTimeout(function () { applying = false; hideBox(); }, 30000);
   }
@@ -351,37 +381,26 @@
   }
   function follow(nw) {
     if (!nw || !navigator.serviceWorker.controller || !canUpdateNow()) return;
-    ready(function () {
-      showBox();
-      var done = false;
-      function state() {
-        if (done) return;
-        if (nw.state === 'installed') { done = true; apply(nw); }
-        else if (nw.state === 'redundant') { done = true; hideBox(); }
-      }
-      nw.addEventListener('statechange', state); state();
-    });
+    showBox();
+    var done = false;
+    function state() {
+      if (done) return;
+      if (nw.state === 'installed') { done = true; apply(nw); }
+      else if (nw.state === 'redundant') { done = true; hideBox(); }
+    }
+    nw.addEventListener('statechange', state); state();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (applying && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (applying && !reloaded) { reloaded = true; try { sessionStorage.removeItem('hk_splash_seen'); } catch (e) {} location.reload(); } });
     navigator.serviceWorker.addEventListener('message', function (e) { var d = e.data || {}; if (d.type === 'PROGRESS') progress(d.pct); });
     if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
       follow(reg.waiting || reg.installing);
       reg.addEventListener('updatefound', function () { follow(reg.installing); });
-      if (!isOffline()) reg.update().catch(function () {});
-      /* Simu mara nyingi haifungi app kabisa. Ukirudi baada ya dakika 1 ukiwa Home (hakuna fomu), ni kama umefungua upya */
-      var hiddenAt = 0;
-      document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
-        var screen = document.body && document.body.getAttribute('data-screen');
-        if (!IS_HOME || (screen && screen !== 'home') || !hiddenAt || Date.now() - hiddenAt < 60000 || isOffline()) return;
-        opening = true; lastTouch = 0; t0 = Date.now();
-        follow(reg.waiting || reg.installing);
-        reg.update().catch(function () {});
-      });
-    }).catch(function () {});
-  }
+      var checked = function () { follow(reg.installing || reg.waiting); if (!box) booted(); };
+      if (isOffline()) booted(); else reg.update().then(checked, checked);
+    }).catch(function () { booted(); });
+  } else booted();
 
   window.HkPwa = { isOffline: isOffline, enterOfflineHome: enterOfflineHome, install: installNow };
 })();
