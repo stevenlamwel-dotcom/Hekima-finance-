@@ -705,12 +705,13 @@ function compute(){
     M.AK[d] = CATS.reduce((s,c)=>s+(DAY.mat[c].status==='imekubaliwa' ? DAY.mat[c].counts[d] : 0),0);
     const open = eMw ? C.mwanzoni[d] : PREV.counts[d];
     M.m1[d] = PREV.counts[d] - C.mwanzoni[d];   // kabla ya kuhesabu: pesa ya jana usiku
-    M.AQ[d] = open + C.ongezeko1[d] + C.ada[d] - M.Y[d] - M.AK[d];
+    const adaMwisho = CUR_DATE >= '2026-12-28';   // ada inakabidhiwa baada ya hesabu za asubuhi/mchana
+    M.AQ[d] = open + C.ongezeko1[d] + (adaMwisho ? 0 : C.ada[d]) - M.Y[d] - M.AK[d];
     M.m2[d] = M.AQ[d] - C.asubuhi[d];
     const prior = eAs ? C.asubuhi[d] : M.AQ[d];
     M.m3[d] = prior - C.mchana[d];
     const base = eMc ? C.mchana[d] : prior;
-    M.CF[d] = base + C.ongezeko2[d] + M.BQ[d] + M.CC[d] + C.adjust_plus[d] - C.adjust_minus[d] - C.punguzo[d];
+    M.CF[d] = base + C.ongezeko2[d] + (adaMwisho ? C.ada[d] : 0) + M.BQ[d] + M.CC[d] + C.adjust_plus[d] - C.adjust_minus[d] - C.punguzo[d];
   });
   DENOMS.forEach(d=>{ M.m4[d] = M.CF[d] - C.usiku[d]; });
   return M;
@@ -1411,10 +1412,12 @@ function renderHandover(){
     const rows=(HANDOVER||[]).filter(h=>h[sec] && inReg(h.agent_code));
     const cEl=document.getElementById('hoc-'+sec);
     if(cEl){ const n=rows.length, ok=rows.filter(h=>h[sec].status==='imethibitishwa').length, w=rows.filter(h=>h[sec].status==='inasubiri').length, bd=rows.filter(h=>h[sec].status==='imerudishwa').length;
-      cEl.textContent=n?(ok+' kati ya '+n+' zimethibitishwa'+(w?' · '+w+' zinasubiri':'')+(bd?' · '+bd+' zimerudishwa':'')):''; }
+      cEl.textContent=n?(ok+' kati ya '+n+' zimethibitishwa'+(w?' · '+w+' zinasubiri':'')+(bd?' · '+bd+' zimerudishwa':'')):'';
+      if(sec==='ada'&&n){ const jumla=st=>rows.filter(h=>h.ada.status===st).reduce((t,h)=>t+Number(h.ada.amount||0),0);
+        cEl.textContent='Imeingia Combine: '+hoNf(jumla('imethibitishwa'))+' · Inasubiri: '+hoNf(jumla('inasubiri'))+(bd?' · Zimerudishwa: '+bd:''); } }
     box.innerHTML=rows.length?rows.map(h=>{
       const x=h[sec], amt=sec==='marejesho'?x.total:x.amount;
-      return '<div class="ho-item" onclick="hoOpen(\''+esc(h.agent_code)+'\',\''+sec+'\')"><span><b>'+esc(h.agent_name||h.agent_code)+'</b> <span class="code">('+esc(h.agent_code)+')</span><small>'+HO_T[sec]+' · '+hoNf(amt)+'</small></span>'+hoChip(x.status)+'</div>';
+      return '<div class="ho-item" onclick="hoOpen(\''+esc(h.agent_code)+'\',\''+sec+'\')"><span><b>'+esc(h.agent_name||h.agent_code)+'</b> <span class="code">('+esc(h.agent_code)+')</span><small>'+HO_T[sec]+' · '+hoNf(amt)+'</small></span>'+(sec==='ada'&&x.status==='inasubiri'?'<button type="button" class="chip ok" style="border:0;cursor:pointer;padding:8px 12px" onclick="event.stopPropagation();hoDecide(\''+esc(h.agent_code)+'\',\'ada\',true)">Pokea Ada</button>':hoChip(x.status))+'</div>';
     }).join(''):'<div class="empty">Hakuna aliyekabidhi bado.</div>';
   });
 }
