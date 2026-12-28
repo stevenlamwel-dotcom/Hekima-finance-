@@ -7,14 +7,14 @@ function secLabel(){try{return localStorage.getItem('hekima_lang')=='sw'?'Usalam
 var items=[['Home','portal.html','home'],['FINANCE'],['Balance','balance.html','wallet'],['Combine','combine.html','calc'],['Updates','portal.html#updates','sync'],['Historia','portal.html#history','history'],['Report','portal.html#report','report'],['HUMAN RESOURCE','','','hr'],['HR Management','hr.html','users','hr'],['OPERATIONS'],['Operations','operations.html','cog'],['MANAGEMENT','','','top'],['Management','management.html','building','top'],['AKAUNTI'],['Profile','portal.html#profile','user'],[secLabel(),'#usalama','lock'],['Settings','#settings','sliders'],['Logout','#logout','logout']];
 var IC={'home': '🏠', 'wallet': '💰', 'calc': '🧮', 'sync': '📋', 'report': '📊', 'history': '🕘', 'users': '🧑\u200d💼', 'cog': '⚙️', 'building': '🏢', 'user': '👤', 'sliders': '🛠️', 'lock': '🔒', 'logout': '🚪'};
 var FN={home:'showHome',updates:'showUpdates',history:'showHistory',profile:'openProfileModal',capital:'showCapital',idara:'showIdara',report:'showReport'};
-var AGENT_OK=['portal.html','dashboard.html','index.html',''];
+var AGENT_OK=['portal.html','dashboard.html','index.html','','cust-list.html','refund.html','mkeka.html','report.html'];
 function agentMode(on){
  try{on?localStorage.setItem('hk_agent','1'):localStorage.removeItem('hk_agent')}catch(e){}
  document.body.classList.toggle('hk-agent',on);
  if(on&&AGENT_OK.indexOf(P)<0)location.replace('portal.html')}
 function agentCss(){
- var h=['balance','combine','cust-list','refund','report.','reports','mkeka','operations','hr.','management','miamala-review'].map(function(n){return 'body.hk-agent a[href^="'+n+(n.slice(-1)=='.'?'html':'')+'"]'}).join(',');
- document.head.appendChild(el('style',{},h+',body.hk-agent #hkDock,body.hk-agent #hkMore,body.hk-agent #hkSearch,body.hk-agent #hkSide .hk-sec,body.hk-agent #hkSet a{display:none!important}body:not(.hk-agent) #hkSide a[data-h="portal.html#report"]{display:none!important}'))}
+ var h=['balance','combine','reports','operations','hr.','management','miamala-review'].map(function(n){return 'body.hk-agent a[href^="'+n+(n.slice(-1)=='.'?'html':'')+'"]'}).join(',');
+ document.head.appendChild(el('style',{},h+',body.hk-agent #hkSearch,body.hk-agent #hkSide .hk-sec,body.hk-agent #hkSet a{display:none!important}body:not(.hk-agent) #hkSide a[data-h="portal.html#report"]{display:none!important}'))}
 function el(t,a,h){var e=document.createElement(t);for(var k in a||{})e.setAttribute(k,a[k]);if(h!=null)e.innerHTML=h;return e}
 function goPortal(g){if(P=='portal.html'){var f=window[FN[g]];if(typeof f=='function'){f();return true}}
 if(g=='updates'){if(window.HkNav)HkNav.go('dashboard.html');else{sessionStorage.setItem('hk_go',g);location.href='portal.html'}return true}
