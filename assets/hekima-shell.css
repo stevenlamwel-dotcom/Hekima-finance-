@@ -66,3 +66,6 @@ body.hk-shell .wrap{padding-top:12px!important}
 body.hk-shell :is(.icon-toggle-btn[onclick*="toggleTheme"],.icon-toggle-btn[onclick*="toggleLang"],.logout-link,a[data-i18n="t_menu"]){display:none!important}
 
 @media print{#hkTop,#hkSide,#hkShade,#hkSet,#hkLoader{display:none!important}body.hk-shell{padding:0!important}html body{background:#fff!important;color:#000!important}}
+
+/* Agent: tafuta imefichwa, lakini nafasi inabaki ili kengele na picha zikae kulia */
+html body.hk-agent #hkSearch{display:block!important;visibility:hidden}
