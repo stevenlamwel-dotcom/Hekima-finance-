@@ -1139,7 +1139,7 @@ Object.assign(HIST_TBL,{combine_agent_entries:'Hesabu ya wakala',combine_counts:
 function renderHistFilters(){
   const box=document.getElementById('historyFilters');
   const inp='box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13px;';
-  box.innerHTML = HIST_TABO.map(([v,l])=>{
+  box.innerHTML = HIST_TABO.filter(([v])=> !(ME && ME.role==='agent' && (v==='combine'||v==='balance'))).map(([v,l])=>{
     const on=(HIST_FILTER===v);
     return `<button onclick="setHistFilter(${v===null?'null':"'"+v+"'"})" style="padding:6px 12px;border-radius:14px;border:1px solid var(--border);background:${on?'#cc9c24':'var(--panel)'};color:${on?'#231603':'var(--text)'};font-size:12px;font-weight:700;cursor:pointer;">${l}</button>`;
   }).join('') + `<div style="display:flex;gap:6px;width:100%;"><input type="month" value="${HIST_MWEZI}" onchange="HIST_MWEZI=this.value;loadHistory(HIST_FILTER)" style="${inp}"><input id="histQ" placeholder="Tafuta" oninput="HIST_Q=this.value;drawHistory()" style="${inp}flex:1;min-width:0;"></div>`;

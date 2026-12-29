@@ -275,11 +275,16 @@ async function loadDashboard(){
   document.getElementById('jumlaMtaji').textContent = "…";
   document.getElementById('agentList').innerHTML = `<div class="state-msg">${t('db_loading')}</div>`;
   try{
-    const [{data: agents, error:e1}, {data: clients, error:e2}] = await Promise.all([
+    let [{data: agents, error:e1}, {data: clients, error:e2}] = await Promise.all([
       sb.from('mikopo_agents').select('*').order('code'),
       sb.from('mikopo_clients').select('*, mikopo_loans(*, mikopo_payments(*))'),
     ]);
     if(e1) throw e1; if(e2) throw e2;
+    // Agent anaona taarifa zake tu
+    if(ME && ME.role === 'agent'){
+      agents = (agents||[]).filter(a=> a.code === ME.agent_code);
+      clients = (clients||[]).filter(c=> ME.agent_code && c.agent_code === ME.agent_code);
+    }
 
     const buckets = {}; (agents||[]).forEach(a=> buckets[a.code] = {name:a.name, clientCount:0, loanCount:0, safi:0, chafu:0});
 

@@ -329,7 +329,7 @@ let FAST_ROWS = [];
 function initFastPane(){
   FAST_LOADED = true;
   const isAdmin = ME && ME.role === 'admin';
-  if(!isAdmin) fastState.agentCode = ME ? ME.agent_code : null;
+  if(!isAdmin) fastState.agentCode = ME ? (ME.agent_code || (ME.role === 'agent' ? '-' : null)) : null;
 
   document.getElementById('fastPane').innerHTML = `
     <div class="date-row">

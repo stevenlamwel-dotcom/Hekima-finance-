@@ -214,11 +214,16 @@ async function loadReport(){
   document.getElementById('genDate').textContent = t('rp_generated') + " " + new Date().toLocaleString('en-GB');
   document.getElementById('reportBody').innerHTML = `<div class="state-msg">${t('rp_loading')}</div>`;
   try{
-    const [{data: agents, error:e1}, {data: clients, error:e2}] = await Promise.all([
+    let [{data: agents, error:e1}, {data: clients, error:e2}] = await Promise.all([
       sb.from('mikopo_agents').select('*').order('code'),
       sb.from('mikopo_clients').select('*, mikopo_loans(*, mikopo_payments(*))'),
     ]);
     if(e1) throw e1; if(e2) throw e2;
+    // Agent anaona taarifa zake tu
+    if(ME && ME.role === 'agent'){
+      agents = (agents||[]).filter(a=> a.code === ME.agent_code);
+      clients = (clients||[]).filter(c=> ME.agent_code && c.agent_code === ME.agent_code);
+    }
 
     const A = {};
     (agents||[]).forEach(a=> A[a.code] = { name:a.name, clients:0, deniBaki:0, mizuri:0, mibaya:0, active:0, pasive:0 });
