@@ -2650,5 +2650,73 @@ html[data-theme="light"] .refresh-btn,html[data-theme="light"] .print-btn{color:
 /* Navigation: sehemu za ndani = kiwango kimoja cha mtoto (Back -> sehemu kuu -> Home) */
 if(window.HkNav) HkNav.tabs({cur:function(){ var t=document.querySelector('.tab.active'); return t?t.dataset.tab:null; }, show:function(n){ switchTab(n,true); }});
 </script>
+<script>
+/* ======== Wafanyakazi: orodha, wasifu, Ruhusa (Roles) ======== */
+(function(){
+ const $=i=>document.getElementById(i), E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ let L=[], ROLES=[], REG=[], CUR=null;
+ const tab=document.createElement('div'); tab.className='tab'; tab.dataset.tab='wafanyakazi'; tab.textContent='Wafanyakazi';
+ const panel=document.createElement('div'); panel.className='panel'; panel.id='panel-wafanyakazi';
+ document.querySelector('.tabs').prepend(tab); document.querySelector('.tabs').after(panel);
+ tab.onclick=()=>{ switchTab('wafanyakazi'); load(); };
+ const card=(t,b)=>`<div class="card"><h3>${t}</h3>${b}</div>`;
+ const kv=a=>a.map(([k,v])=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--border);padding:7px 0;font-size:13px"><span style="color:var(--sub)">${k}</span><b style="text-align:right;overflow-wrap:anywhere">${v===0||v?E(v):'—'}</b></div>`).join('');
+ const msg=(t,ok)=>{ const m=$('wfMsg'); if(m){ m.className='msg '+(ok?'ok':'err'); m.textContent=t; } };
+ async function load(){
+  panel.innerHTML='<div class="empty">Inapakia...</div>';
+  const {data,error}=await sb.rpc('wf_list');
+  if(error){ panel.innerHTML='<div class="empty">'+E(error.message)+'</div>'; return; }
+  L=data||[];
+  panel.innerHTML=card(`Wafanyakazi (${L.length})`,'<div class="field"><input id="wfQ" placeholder="Tafuta jina, cheo au agent code..."></div><div id="wfL"></div><button class="btn" id="wfNew">+ Ongeza mtu</button>');
+  $('wfQ').oninput=list; $('wfNew').onclick=()=>edit(''); list();
+ }
+ function list(){
+  const q=$('wfQ').value.toLowerCase();
+  $('wfL').innerHTML=L.map((x,i)=>[x,i]).filter(([x])=>[x.name,x.position,x.code].join(' ').toLowerCase().includes(q)).map(([x,i])=>
+   `<div data-i="${i}" style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding:10px 0;cursor:pointer"><div><b>${E(x.name)}</b><div style="font-size:11.5px;color:var(--sub)">${E((x.roles||[]).join(', ')||x.position||'Bila cheo')}${x.code?' · '+E(x.code):''}</div></div><span class="badge ${x.active?'active':'inactive'}">${x.active?'Hai':'Amesimamishwa'}</span></div>`).join('')||'<div class="empty">Hakuna.</div>';
+  $('wfL').querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>open(L[d.dataset.i]));
+ }
+ function edit(id){ switchTab('muundo'); muSec('watu'); setTimeout(()=>uwEdit(id),300); }
+ const file=async p=>{ if(!p) return null; if(/^https?:/.test(p)) return p; const r=await sb.storage.from('employee-files').createSignedUrl(p,300); return r.data&&r.data.signedUrl; };
+ async function open(x){
+  CUR=x; panel.innerHTML='<div class="empty">Inapakia...</div>';
+  const [g,ro,rg]=await Promise.all([sb.rpc('wf_get',{p_pid:x.pid,p_eid:x.eid}),sb.from('app_roles').select('key').order('sort'),sb.from('regions').select('*')]);
+  if(g.error){ panel.innerHTML='<div class="empty">'+E(g.error.message)+'</div>'; return; }
+  const d=g.data, e=d.e||{}, p=d.p||{}, s=d.s||{}; ROLES=(ro.data||[]).map(r=>r.key); REG=rg.data||[];
+  const [photo,con,idf]=await Promise.all([file(e.photo_url),file(e.contract_file_path),file(e.id_file_path)]);
+  const has=new Set(x.roles||[]); if(d.combine) has.add('Combine'); if(d.balance) has.add('Balance'); if(x.pid&&!p.active) has.add('Amesimamishwa');
+  const link=(n,u)=>u?`<a class="btn secondary" style="display:inline-block;margin:8px 8px 0 0;text-decoration:none" target="_blank" rel="noopener" href="${E(u)}">Fungua ${n}</a>`:'';
+  const region=(id,v)=>`<div class="field"><label>Mkoa wa ${id==='wfC'?'Combine':'Balance'}</label><select id="${id}"><option value="">— Chagua mkoa —</option>${[{code:'ZOTE',name:'Mikoa yote'}].concat(REG).map(r=>`<option value="${E(r.code)}" ${v===r.code?'selected':''}>${E(r.name||r.code)}</option>`).join('')}</select></div>`;
+  panel.innerHTML=`<button class="btn secondary" id="wfBack" style="margin-bottom:10px">‹ Orodha</button>
+  <div class="card" style="display:flex;gap:12px;align-items:center">${photo?`<img src="${E(photo)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`:''}<div><h3 style="margin:0">${E(x.name)}</h3><div style="font-size:12px;color:var(--sub)">${E(x.position||'Bila cheo')} · ${x.active?'Hai':'Amesimamishwa'}</div></div></div>`
+  +card('Taarifa binafsi',kv([['NIDA',e.national_id||e.id_number],['Simu',e.phone||s.phone],['Email',e.email||p.email],['Makazi',e.residence]]))
+  +card('Ndugu wa karibu',kv([['Jina',e.kin_name],['Uhusiano',e.kin_relation],['Simu',e.kin_phone]])+(x.eid?'<button class="btn secondary" id="wfKin" style="margin-top:8px">Hariri</button>':''))
+  +card('Kazi',kv([['Idara',s.department||e.department],['Tawi',e.work_location],['Msimamizi',d.sup],['Update',d.update],['Aliajiriwa',s.hire_date||e.hire_date],['Agent code',x.code],['Mshahara (TZS)',e.base_salary==null?null:Number(e.base_salary).toLocaleString('en-US')]])+(x.pid?'<button class="btn secondary" id="wfEdit" style="margin-top:8px">Hariri taarifa za kazi</button>':''))
+  +card('Mkataba na nyaraka',kv([['Aina',e.contract_type],['Kuanza',e.contract_start],['Kuisha',e.contract_end],['Maelezo',e.contract_notes]])+link('mkataba',con)+link('kitambulisho',idf))
+  +card('Ruhusa (Roles)',!x.pid?'<div class="empty">Hana akaunti ya kuingia.</div>':
+   `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${ROLES.map(r=>`<label style="display:flex;gap:7px;align-items:center;border:1px solid var(--border);border-radius:9px;padding:8px;font-size:12px;${r==='Amesimamishwa'?'color:var(--red);':''}"><input type="checkbox" class="wfR" value="${E(r)}" ${has.has(r)?'checked':''}>${E(r)}</label>`).join('')}</div>
+   <div style="margin-top:10px">${region('wfC',d.combine)}${region('wfB',d.balance)}</div><button class="btn" id="wfSave">Hifadhi ruhusa</button>
+   <div class="field" style="margin-top:12px"><label>Cheo kipya</label><input id="wfNR"></div><button class="btn secondary" id="wfAdd">Ongeza cheo</button>`)
+  +'<div class="msg" id="wfMsg"></div>';
+  $('wfBack').onclick=load;
+  if($('wfEdit')) $('wfEdit').onclick=()=>edit(x.pid);
+  if($('wfKin')) $('wfKin').onclick=()=>{ const b=$('wfKin'); b.outerHTML=[['wfKn','Jina',e.kin_name],['wfKr','Uhusiano',e.kin_relation],['wfKp','Simu',e.kin_phone]].map(([i,l,v])=>`<div class="field"><label>${l}</label><input id="${i}" value="${E(v)}"></div>`).join('')+'<button class="btn" id="wfKs">Hifadhi</button>';
+   $('wfKs').onclick=async()=>{ const r=await sb.rpc('wf_set_kin',{p_eid:x.eid,p_name:$('wfKn').value,p_rel:$('wfKr').value,p_phone:$('wfKp').value}); r.error?msg(r.error.message):open(x); }; };
+  if($('wfSave')) $('wfSave').onclick=save;
+  if($('wfAdd')) $('wfAdd').onclick=async()=>{ const r=await sb.rpc('wf_add_role',{p_name:$('wfNR').value}); r.error?msg(r.error.message):open(x); };
+ }
+ async function save(){
+  const r=[...panel.querySelectorAll('.wfR:checked')].map(c=>c.value), c=r.includes('Combine')?$('wfC').value:null, b=r.includes('Balance')?$('wfB').value:null;
+  if(c===''||b==='') return msg('Chagua mkoa kwanza');
+  if(!confirm('Hifadhi ruhusa za '+CUR.name+'?')) return;
+  $('wfSave').disabled=true;
+  const res=await sb.rpc('wf_set_roles',{p_pid:CUR.pid,p_roles:r,p_combine:c,p_balance:b});
+  $('wfSave').disabled=false;
+  if(res.error) return msg(res.error.message);
+  CUR.roles=r.filter(k=>!['Combine','Balance','Amesimamishwa'].includes(k)); CUR.active=!r.includes('Amesimamishwa');
+  await open(CUR); msg('Ruhusa zimehifadhiwa.',true);
+ }
+})();
+</script>
 </body>
 </html>
