@@ -2593,7 +2593,7 @@ html[data-theme="light"] .refresh-btn,html[data-theme="light"] .print-btn{color:
 (function(){
   var h=document.documentElement;
   /* Mandhari (Giza/Mwanga) inafuata chaguo la mtumiaji; hailazimishwi tena kuwa giza. */
-  var CFG={"prim": ["reports", "debts", "payroll", "muundo"], "lbl": {"reports": "Ripoti", "debts": "Madeni", "payroll": "Payroll", "futa": "Futa (CEO)", "muundo": "Muundo", "mikoa": "Mikoa (CEO)"}, "sub": {"futa": "Futa data kwa idhini ya CEO", "mikoa": "Dhibiti mikoa"}, "warn": ["futa"]};
+  var CFG={"prim": ["wafanyakazi", "debts", "payroll", "muundo"], "lbl": {"reports": "Ripoti", "debts": "Madeni", "payroll": "Payroll", "futa": "Futa (CEO)", "muundo": "Muundo", "mikoa": "Mikoa (CEO)"}, "sub": {"wafanyakazi": "Orodha, wasifu na ruhusa", "futa": "Futa data kwa idhini ya CEO", "mikoa": "Dhibiti mikoa"}, "warn": ["futa"]};
   var ICON={
    mine:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5"/>',
    employees:'<circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.5c2.5 0 4.5 2 4.5 4.5"/>',
@@ -2610,6 +2610,7 @@ html[data-theme="light"] .refresh-btn,html[data-theme="light"] .print-btn{color:
    futa:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
    muundo:'<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
    mikoa:'<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>',
+   wafanyakazi:'<circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.5c2.5 0 4.5 2 4.5 4.5"/>',
    dots:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'
   };
   function svg(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[k]||ICON.dots)+'</svg>'; }
@@ -2658,7 +2659,9 @@ if(window.HkNav) HkNav.tabs({cur:function(){ var t=document.querySelector('.tab.
  const tab=document.createElement('div'); tab.className='tab'; tab.dataset.tab='wafanyakazi'; tab.textContent='Wafanyakazi';
  const panel=document.createElement('div'); panel.className='panel'; panel.id='panel-wafanyakazi';
  document.querySelector('.tabs').prepend(tab); document.querySelector('.tabs').after(panel);
- tab.onclick=()=>{ switchTab('wafanyakazi'); load(); };
+ tab.onclick=()=>switchTab('wafanyakazi');
+ /* Menyu ya chini (Zaidi) na Back huita switchTab() moja kwa moja */
+ const goTab=window.switchTab; window.switchTab=function(n,silent){ goTab(n,silent); if(n==='wafanyakazi') load(); };
  const card=(t,b)=>`<div class="card"><h3>${t}</h3>${b}</div>`;
  const kv=a=>a.map(([k,v])=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--border);padding:7px 0;font-size:13px"><span style="color:var(--sub)">${k}</span><b style="text-align:right;overflow-wrap:anywhere">${v===0||v?E(v):'—'}</b></div>`).join('');
  const msg=(t,ok)=>{ const m=$('wfMsg'); if(m){ m.className='msg '+(ok?'ok':'err'); m.textContent=t; } };
