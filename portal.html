@@ -698,7 +698,7 @@ body:has(#authGate:not([style*="none"])) .hk-wm{display:none!important;}
       <a href="#" onclick="showHome();return false;" style="font-size:12px;color:var(--cyan,#cc9c24);text-decoration:none;">‹ Nyumbani</a>
       <div style="display:flex;gap:6px;"><button class="icon-toggle-btn" onclick="toggleTheme()">🌙</button><button class="icon-toggle-btn" onclick="toggleLang()">EN</button></div>
     </div>
-    <h1 style="font-size:24px;margin:6px 0 10px;">Historia</h1>
+    <h1 style="font-size:24px;margin:6px 0 10px;">Activity Logs</h1>
     <div id="historyFilters" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
     <div id="historyList"></div>
     <div id="historyDetail" style="display:none;"></div>
@@ -1105,7 +1105,7 @@ function currentScreenLabel(){
   const ov=document.getElementById('profileModalOverlay');
   if(ov && ov.style.display && ov.style.display!=='none') return 'Wasifu Wangu';
   if(vis('updatesScreen')) return 'Updates';
-  if(vis('historyScreen')) return 'Historia';
+  if(vis('historyScreen')) return 'Activity Logs';
   if(vis('capitalScreen')) return 'Mtaji wa CEO';
   if(vis('loansMenuScreen')) return 'Loans';
   if(vis('idaraScreen')) return 'Idara Zetu';
@@ -1135,26 +1135,29 @@ const HIST_TBL={mikopo_clients:'Mteja',mikopo_loans:'Mkopo',mikopo_payments:'Mal
 function showHistory(){ setScreen('history'); }
 let HIST_MWEZI='', HIST_Q='', HIST_SEQ=0;
 const HIST_TABO=[[null,'Zote'],['combine','Combine'],['balance','Balance'],['mikopo','Mikopo'],['ripoti','Ripoti'],['nyingine','Nyingine']];
-Object.assign(HIST_TBL,{combine_agent_entries:'Hesabu ya wakala',combine_counts:'Hesabu ya Combine',combine_matumizi:'Matumizi ya Combine',combine_handover:'Makabidhiano',combine_diff_resolutions:'Tofauti ya Combine',miamala_requests:'Ombi la miamala',balance_matumizi:'Matumizi',balance_punguzo:'Punguzo',ceo_ongezeko_log:'Ongezeko',region_transfers:'Uhamisho wa mkoa',ops_reports:'Ripoti ya Operations',staff_reports:'Ripoti ya siku',hr_employees:'Mfanyakazi',regions:'Mkoa'});
+Object.assign(HIST_TBL,{user_roles:'Ruhusa za mfanyakazi',combine_agent_entries:'Hesabu ya wakala',combine_counts:'Hesabu ya Combine',combine_matumizi:'Matumizi ya Combine',combine_handover:'Makabidhiano',combine_diff_resolutions:'Tofauti ya Combine',miamala_requests:'Ombi la miamala',balance_matumizi:'Matumizi',balance_punguzo:'Punguzo',ceo_ongezeko_log:'Ongezeko',region_transfers:'Uhamisho wa mkoa',ops_reports:'Ripoti ya Operations',staff_reports:'Ripoti ya siku',hr_employees:'Mfanyakazi',regions:'Mkoa'});
 function renderHistFilters(){
   const box=document.getElementById('historyFilters');
   const inp='box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13px;';
   box.innerHTML = HIST_TABO.filter(([v])=> !(ME && ME.role==='agent' && (v==='combine'||v==='balance'))).map(([v,l])=>{
     const on=(HIST_FILTER===v);
     return `<button onclick="setHistFilter(${v===null?'null':"'"+v+"'"})" style="padding:6px 12px;border-radius:14px;border:1px solid var(--border);background:${on?'#cc9c24':'var(--panel)'};color:${on?'#231603':'var(--text)'};font-size:12px;font-weight:700;cursor:pointer;">${l}</button>`;
-  }).join('') + `<div style="display:flex;gap:6px;width:100%;"><input type="month" value="${HIST_MWEZI}" onchange="HIST_MWEZI=this.value;loadHistory(HIST_FILTER)" style="${inp}"><input id="histQ" placeholder="Tafuta" oninput="HIST_Q=this.value;drawHistory()" style="${inp}flex:1;min-width:0;"></div>`;
+  }).join('') + `<div style="display:flex;gap:6px;width:100%;flex-wrap:wrap;"><input type="date" aria-label="Kuanzia" title="Kuanzia" value="${HIST_FROM}" onchange="HIST_FROM=this.value;loadHistory(HIST_FILTER)" style="${inp}"><input type="date" aria-label="Hadi" title="Hadi" value="${HIST_TO}" onchange="HIST_TO=this.value;loadHistory(HIST_FILTER)" style="${inp}"><input id="histQ" placeholder="Tafuta" oninput="HIST_Q=this.value;drawHistory()" style="${inp}flex:1;min-width:0;"></div>`;
   document.getElementById('histQ').value=HIST_Q;
 }
 function setHistFilter(v){ HIST_FILTER=v; renderHistFilters(); loadHistory(v); }
 function histEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function histWho(r){ return r.changed_by_email || 'Mfumo'; }
-let HIST_MORE=false;
+function histWho(r){ const e=r.changed_by_email; return e ? ((HIST_NAMES&&HIST_NAMES[e.toLowerCase()])||e) : 'Mfumo'; }
+let HIST_MORE=false, HIST_FROM='', HIST_TO='', HIST_NAMES=null;
+async function histNames(){ if(HIST_NAMES) return; const r=await sb.from('mikopo_profiles').select('email,full_name'); HIST_NAMES={}; (r.data||[]).forEach(x=>{ if(x.email&&x.full_name) HIST_NAMES[x.email.toLowerCase()]=x.full_name; }); }
+function histAgo(d){ const s=Math.max(0,(Date.now()-d)/1000); if(s<60) return 'sasa hivi'; if(s<3600) return 'dakika '+Math.floor(s/60)+' zilizopita'; if(s<86400) return 'saa '+Math.floor(s/3600)+' zilizopita'; return d.toLocaleDateString('sw-TZ',{day:'2-digit',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('sw-TZ',{hour:'2-digit',minute:'2-digit'}); }
 async function loadHistory(filter, more){
   const list=document.getElementById('historyList'), det=document.getElementById('historyDetail');
   det.style.display='none'; list.style.display='block';
   const seq=++HIST_SEQ;
   if(!more){ HIST_ROWS=[]; list.innerHTML='<div style="color:var(--sub);font-size:12px;">Inapakia...</div>'; }
-  const {data,error}=await sb.rpc('historia_kazi',{p_kundi:filter, p_mwezi:HIST_MWEZI?HIST_MWEZI+'-01':null, p_offset:HIST_ROWS.length, p_limit:20});
+  const {data,error}=await sb.rpc('activity_logs',{p_kundi:filter, p_from:HIST_FROM||null, p_to:HIST_TO||null, p_offset:HIST_ROWS.length, p_limit:20});
+  await histNames();
   if(seq!==HIST_SEQ) return;
   if(error){ list.innerHTML='<div style="color:#e2645a;font-size:12px;">'+histEsc(error.message)+'</div>'; return; }
   HIST_ROWS=HIST_ROWS.concat(data||[]); HIST_MORE=(data||[]).length===20;
@@ -1169,14 +1172,15 @@ function drawHistory(){
     const extra=[o.full_name||o.jina||o.name, o.agent_code, o.region_code, o.work_date].filter(Boolean).join(' · ');
     const kiasi=o.kiasi??o.amount??o.jumla;
     if(q && !(what+' '+extra+' '+(kiasi??'')+' '+histWho(r)).toLowerCase().includes(q)) return;
-    const m=d.toLocaleDateString('sw-TZ',{month:'long',year:'numeric'});
-    if(m!==month){ month=m; html+=`<div style="font-size:11px;color:var(--sub);padding:10px 0 4px;">${m}</div>`; }
-    const col=r.action==='delete'?'#e2645a':(r.action==='update'?'#cc9c24':'#008454');
-    html+=`<div onclick="openHistDetail(${i})" style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;">
-      <div style="min-width:0;"><b style="font-size:13px;">${histEsc(what)}</b><div style="font-size:11px;color:var(--sub);">${d.toLocaleDateString('sw-TZ',{day:'2-digit',month:'short'})} ${d.toLocaleTimeString('sw-TZ',{hour:'2-digit',minute:'2-digit'})}${extra?' · '+histEsc(extra):''}</div></div>
-      <div style="text-align:right;font-size:13px;">${kiasi!=null?histEsc(Number(kiasi).toLocaleString('en-US')):''}<div style="font-size:11px;color:${col};">${HIST_ACT[r.action]||r.action}</div></div></div>`;
+    const who=histWho(r), kundi=/^(combine|refund|miamala)/.test(r.table_name)?'Combine':/^(balance|ceo_|region_|office_|expense|payroll|employee_debt)/.test(r.table_name)?'Balance':/^(mikopo_(clients|loans|payments)|debt_)/.test(r.table_name)?'Mikopo':/report/.test(r.table_name)?'Ripoti':r.table_name==='user_roles'?'Ruhusa':'Nyingine';
+    const tendo={insert:'Ameongeza',update:'Amebadilisha',delete:'Amefuta'}[r.action]||r.action;
+    html+=`<div onclick="openHistDetail(${i})" style="background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;display:flex;gap:12px;">
+      <div style="width:34px;height:34px;border-radius:50%;background:#0b2a5b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;">${histEsc(who.charAt(0).toUpperCase())}</div>
+      <div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><b style="font-size:14px;">${histEsc(who)}</b><span style="font-size:11px;color:var(--sub);">🕘 ${histAgo(d)}</span></div>
+      <div style="font-size:13px;margin:7px 0;overflow-wrap:anywhere;"><span style="background:rgba(0,132,84,.14);color:#008454;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;margin-right:8px;">${kundi}</span>${histEsc(tendo)}: ${histEsc(what)}${extra?' · '+histEsc(extra):''}${kiasi!=null?' · '+histEsc(Number(kiasi).toLocaleString('en-US')):''}</div>
+      <div style="font-size:12px;color:var(--sub);">👁 Angalia zaidi</div></div></div>`;
   });
-  if(!html) html='<div style="color:var(--sub);font-size:12px;padding:12px 0;">Hakuna historia.</div>';
+  if(!html) html='<div style="color:var(--sub);font-size:12px;padding:12px 0;">Hakuna kumbukumbu.</div>';
   if(HIST_MORE) html+='<button onclick="loadHistory(HIST_FILTER,true)" style="width:100%;padding:10px;border-radius:14px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;">Onyesha zaidi</button>';
   list.innerHTML=html;
 }
