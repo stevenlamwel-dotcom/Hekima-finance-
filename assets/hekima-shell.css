@@ -84,3 +84,15 @@ html body.hk-agent #hkSearch{display:block!important;visibility:hidden}
  body.hk-on #hkDock{left:calc(50% + var(--hk-w)/2)}
 }
 @media screen and (min-width:900px){body.hk-on #historyScreen{padding-left:28px;padding-right:28px;box-sizing:border-box}}
+/* PC: menyu ndogo inakuwa tabo juu, chini ya utafutaji */
+@media screen and (min-width:900px){
+ body.hk-on #hkDock{top:64px;bottom:auto;left:var(--hk-w);right:0;width:auto;transform:none;display:flex;justify-content:flex-start;gap:6px;padding:8px 24px;border-radius:0;border:0;border-bottom:1px solid var(--border,#dfe4ec);box-shadow:none}
+ body.hk-on #hkDock>*{display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 0 auto;padding:8px 14px;border-radius:10px;width:auto}
+ body.hk-on:has(#hkDock){padding-top:130px!important}
+ body.hk-on #hkMore{top:124px;bottom:auto}
+}
+@media screen and (min-width:900px){
+ body.hk-on #bxTabs{top:64px;bottom:auto;left:var(--hk-w);right:0;width:auto;transform:none;display:flex;justify-content:flex-start;gap:6px;padding:8px 24px;border-radius:0;border:0;border-bottom:1px solid var(--border,#dfe4ec);box-shadow:none;margin:0}
+ body.hk-on #bxTabs>*{display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 0 auto;width:auto;padding:8px 14px}
+ body.hk-on:has(#bxTabs){padding-top:130px!important}
+}
