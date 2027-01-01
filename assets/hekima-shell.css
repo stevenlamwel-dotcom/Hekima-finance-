@@ -69,3 +69,18 @@ body.hk-shell :is(.icon-toggle-btn[onclick*="toggleTheme"],.icon-toggle-btn[oncl
 
 /* Agent: tafuta imefichwa, lakini nafasi inabaki ili kengele na picha zikae kulia */
 html body.hk-agent #hkSearch{display:block!important;visibility:hidden}
+
+/* ===== PC (skrini pana): menyu inabaki wazi kushoto ===== */
+@media screen and (min-width:900px){
+ :root{--hk-w:250px}
+ body.hk-on.hk-shell{padding-left:var(--hk-w)!important}
+ body.hk-on #hkTop{left:var(--hk-w);padding:0 28px}
+ body.hk-on #hkSide{transform:none;box-shadow:none!important;width:var(--hk-w);border-right:1px solid var(--border,#dfe4ec)}
+ body.hk-on #hkShade,body.hk-on #hkTop .hk-menu{display:none!important}
+ body.hk-on #hkSide .hk-logo{padding:16px 14px;font-size:18px}
+ body.hk-on #hkSide .hk-lg{width:42px;height:42px}
+ body.hk-on #hkSide a{height:42px;font-size:14px}
+ body.hk-on .wrap{max-width:1100px}
+ body.hk-on #hkDock{left:calc(50% + var(--hk-w)/2)}
+}
+@media screen and (min-width:900px){body.hk-on #historyScreen{padding-left:28px;padding-right:28px;box-sizing:border-box}}
