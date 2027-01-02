@@ -41,8 +41,10 @@ document.head.appendChild(el('style',{},'body.hk-agent #hkSide a[data-noagent]{d
 try{if(localStorage.getItem('hk_agent'))agentMode(true)}catch(e){}
 var set=el('div',{id:'hkSet'},'<div class="hk-box"><h3>Settings</h3><button id="hkLang">Lugha (SW/EN)</button><button id="hkT_auto">Mandhari: Auto (kama kifaa)</button><button id="hkT_light">Mandhari: Mwanga</button><button id="hkT_dark">Mandhari: Giza</button><a href="portal.html#history" data-h="portal.html#history">Activity Logs</a><button id="hkClose">Funga</button></div>');document.body.appendChild(set);
 function close(){side.classList.remove('open');shade.classList.remove('open')}
-top.querySelector('#hkMenu').onclick=function(){side.classList.add('open');shade.classList.add('open')};shade.onclick=close;
+document.body.classList.add('hk-mini');
+top.querySelector('#hkMenu').onclick=function(){if(window.matchMedia('(min-width:900px)').matches){document.body.classList.toggle('hk-mini');return}side.classList.add('open');shade.classList.add('open')};shade.onclick=close;
 side.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;var h=a.dataset.h||'';
+ var pm=document.getElementById('profileModalOverlay');if(pm)pm.style.display='none';
  if(h=='#logout'){try{localStorage.removeItem('hk_agent')}catch(x){}}
  if(h=='#usalama'){e.preventDefault();close();if(window.HkPin)HkPin.open()}
  else if(h=='#settings'){e.preventDefault();close();set.classList.add('open')}
@@ -124,4 +126,32 @@ function startDK(){if(obs)return;obs=new MutationObserver(function(recs){if(busy
  new MutationObserver(function(){if(isDark())fixTree(document.body);else unfixAll()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  fixTree(document.body);setTimeout(function(){fixTree(document.body)},800);addEventListener('load',function(){fixTree(document.body)})}
 if(document.body)build();else document.addEventListener('DOMContentLoaded',build)
+})();
+
+/* PC: jaza nafasi ya menyu ya juu kwa vitu vya "Zaidi"; Zaidi inabaki mwishoni */
+(function(){
+ var mq=window.matchMedia('(min-width:900px)'), ob;
+ function fill(reset){
+  var d=document.getElementById('hkDock')||document.getElementById('bxTabs'), s=document.getElementById('hkMore'); if(!d||!s) return;
+  if(reset||!mq.matches){ d.querySelectorAll('.hk-x').forEach(function(n){n.remove()}); s.querySelectorAll('.hk-z').forEach(function(n){n.style.display=''}); }
+  if(!mq.matches||!document.body.classList.contains('hk-on')) return;
+  var z=d.querySelector('[aria-label="Zaidi"]'); if(!z||!d.offsetWidth) return;
+  var items=[].slice.call(s.querySelectorAll('.hk-z'));
+  if(!d.querySelector('.hk-x')) items.some(function(it){
+   if(it.classList.contains('warn')) return false;
+   var n=it.querySelector('.n'), i=it.querySelector('svg'), b=document.createElement('button');
+   b.className='hk-dk hk-x'+(it.classList.contains('on')?' on':''); b.setAttribute('onclick',it.getAttribute('onclick'));
+   b.innerHTML=(i?i.outerHTML:'')+'<span></span>'; b.lastChild.textContent=n?n.textContent:''; d.insertBefore(b,z);
+   if(z.getBoundingClientRect().right>document.documentElement.clientWidth-16){ b.remove(); return true; }
+  });
+  var have=[].map.call(d.querySelectorAll('.hk-x'),function(b){return b.getAttribute('onclick')});
+  items.forEach(function(it){ it.style.display=have.indexOf(it.getAttribute('onclick'))>=0?'none':''; });
+  if(d.querySelector('.hk-x.on')) z.classList.remove('on');
+ }
+ function run(reset){ ob.disconnect(); fill(reset); ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); }
+ ob=new MutationObserver(function(){run()});
+ document.addEventListener('DOMContentLoaded',function(){run()});
+ if(document.readyState!=='loading') run();
+ window.addEventListener('resize',function(){run(true)});
+ document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#hkMenu')) setTimeout(function(){run(true)},300); });
 })();

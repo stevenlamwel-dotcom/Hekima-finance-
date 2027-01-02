@@ -96,3 +96,22 @@ html body.hk-agent #hkSearch{display:block!important;visibility:hidden}
  body.hk-on #bxTabs>*{display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 0 auto;width:auto;padding:8px 14px}
  body.hk-on:has(#bxTabs){padding-top:130px!important}
 }
+@media screen and (min-width:900px){body.hk-on #profileModalOverlay{left:var(--hk-w)!important;top:64px!important}}
+/* PC: juu pakubwa; menyu ya pembeni inafichika kwa ☰ */
+@media screen and (min-width:900px){
+ :root{--hk-top:80px}
+ body.hk-on #hkTop .hk-menu{display:flex!important;font-size:28px}
+ body.hk-on #hkSearch input{height:54px;font-size:19px}
+ body.hk-on #hkTop{font-size:18px}
+ body.hk-on :is(#hkBell,#hkUser){zoom:1.25}
+ body.hk-on :is(#hkDock,#bxTabs){top:80px}
+ body.hk-on :is(#hkDock,#bxTabs)>*{font-size:17px!important;padding:12px 20px}
+ body.hk-on :is(#hkDock,#bxTabs)>* *{font-size:17px!important}
+ body.hk-on :is(#hkDock,#bxTabs) svg{width:26px;height:26px}
+ body.hk-on:has(#hkDock),body.hk-on:has(#bxTabs){padding-top:164px!important}
+ body.hk-on #hkMore{top:156px}
+ body.hk-on .wrap{zoom:1.1}
+ body.hk-on.hk-mini.hk-shell{padding-left:0!important}
+ body.hk-on.hk-mini :is(#hkTop,#hkDock,#bxTabs,#profileModalOverlay){left:0!important}
+ body.hk-on.hk-mini #hkSide{transform:translateX(-105%)}
+}
