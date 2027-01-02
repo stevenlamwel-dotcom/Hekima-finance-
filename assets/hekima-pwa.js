@@ -348,18 +348,15 @@
   window.HkBoot = new Promise(function (r) { bootDone = r; });
   function booted() { if (cover) cover.remove(); cover = null; bootDone(); }
   var applying = false, reloaded = false, t0 = Date.now(), opening = false, box = null, giveUp = null;
-  try {
-    var nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-    /* Update inaangaliwa app ikifunguliwa AU ukurasa ukifanyiwa refresh */
-    opening = !sessionStorage.getItem('hk_opened') || !!(nav && nav.type === 'reload');
-    sessionStorage.setItem('hk_opened', '1');
-  } catch (e) {}
+  try { opening = !sessionStorage.getItem('hk_opened'); sessionStorage.setItem('hk_opened', '1'); } catch (e) {}
+  /* PC: kufanya Refresh nako kunahesabika kama kufungua, ili update ionekane kama kwenye simu */
+  try { if (window === window.top && window.matchMedia('(min-width:900px) and (pointer:fine)').matches && performance.getEntriesByType('navigation')[0].type === 'reload') opening = true; } catch (e) {}
   if (opening && !isOffline() && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
     cover = document.createElement('div');
     cover.style.cssText = 'position:fixed;inset:0;z-index:2147483645;background:#001030';
     document.documentElement.appendChild(cover);
-    /* sekunde 5: kama hakuna jibu, app inaendelea; update inasubiri ufunguzi unaofuata */
-    setTimeout(function () { if (!box && !applying) { opening = false; booted(); } }, 5000);
+    /* sekunde 2: kama hakuna jibu, app inaendelea; update inasubiri ufunguzi unaofuata */
+    setTimeout(function () { if (!box && !applying) { opening = false; booted(); } }, 2000);
   } else booted();
   function canUpdateNow() { return opening && !lastTouch && Date.now() - t0 < 15000; }
   function progress(p) {
