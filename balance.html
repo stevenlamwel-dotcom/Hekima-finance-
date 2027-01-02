@@ -1438,7 +1438,7 @@ async function bmAccess(){
   const has=new Set((a.data||[]).map(x=>x.user_id));
   const nm=id=>{ const x=prof.get(id)||{}; return x.full_name||x.email||id; };
   const opts=sel=>'<option value="">Mikoa yote (Balance kuu)</option>'+regs.map(r=>`<option value="${bmE(r.code)}" ${r.code===sel?'selected':''}>${bmE(r.name)}</option>`).join('');
-  box.innerHTML=`<div class="bx-panel"><div class="t">Watu wa Balance</div>
+  box.innerHTML=`<div class="bx-panel" style="display:none"><div class="t">Watu wa Balance</div>
     <p class="sec-desc" style="margin:0 0 8px">Mtu wa mkoa anakagua na kufunga siku ya mkoa wake tu. Mtu wa "Mikoa yote" ni wa Balance kuu: anathibitisha ada na pesa kutoka mikoani. Hawawezi kubadilisha hesabu, mishahara wala faida.</p>
     ${(a.data||[]).length?(a.data||[]).map(x=>`<div class="bm-ck"><div class="bm-a">${bmE(nm(x.user_id))}</div><div style="display:flex;gap:6px;align-items:center"><select class="bm-sel" onchange="bmAccSet('${bmE(x.user_id)}',this.value)">${opts(x.region_code||'')}</select><button class="bm-alt" style="flex:0 0 auto;padding:6px 10px" onclick="bmAccDel('${bmE(x.user_id)}')">Ondoa</button></div></div>`).join(''):'<div class="empty">Bado hakuna aliyepewa ruhusa.</div>'}
     <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">

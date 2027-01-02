@@ -1050,7 +1050,7 @@ async function saveStart(){
 /* ---------- ruhusa (Admin Mkuu tu) ---------- */
 function renderPermShell(){
   if(ROLE!=='super'){ $('permPanel').innerHTML=''; return; }
-  $('permPanel').innerHTML=`<details class="sec" id="sec-perm"><summary><span class="st">Ruhusa za Combine</span><span class="sr"></span></summary><div class="sec-body">
+  $('permPanel').innerHTML=`<details class="sec" id="sec-perm" style="display:none"><summary><span class="st">Ruhusa za Combine</span><span class="sr"></span></summary><div class="sec-body">
     <p class="sec-desc">Wewe ndiye Admin Mkuu, kwa hiyo una ruhusa yote. Ukimpa mtu ruhusa hapa, ataona na kuweza kuhariri Combine ya kila siku (bila START na bila kuongeza watu). Asiyepewa ruhusa haoni chochote — hata menyu ya Combine haimtokei.</p>
     <div id="permList"><div class="empty">Inapakia...</div></div>
     <div class="msg" id="msg-perm"></div>

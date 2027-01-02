@@ -1282,7 +1282,6 @@ async function loadAgents(){
       const accountBadge = prof
         ? `<div class="acct-row" onclick="event.stopPropagation()">
              <span class="acct-status ${prof.active ? 'acct-active' : 'acct-inactive'}">${prof.active ? 'Account Active' : 'Deactivated'}</span>
-             <button class="acct-toggle" onclick="toggleAgentAccount('${prof.id}', ${!prof.active})">${prof.active ? 'Deactivate' : 'Activate'}</button>
            </div>`
         : (ME && ME.role === 'admin' ? `<div class="acct-row"><span class="acct-status acct-none">No account</span></div>` : '');
       const deleteBtn = (ME && ME.role === 'admin')
